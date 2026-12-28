@@ -1,8 +1,6 @@
 # Render Blueprint for BeGraphino Backend
 # Note: The backend becomes runnable once Kiro implements backend/main.py and
-# the core/runtime/compiler/workloads/api modules.
-# Note: healthCheckPath is intentionally omitted because no health-check
-# endpoint is currently defined in docs/02-data-and-api-contracts.md.
+# the core/runtime/compiler/workloads/api modules (including GET /api/health).
 
 services:
   - type: web
@@ -11,6 +9,7 @@ services:
     plan: free
     buildCommand: pip install --upgrade pip && pip install ./backend
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"
