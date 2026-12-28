@@ -1,0 +1,36 @@
+# Render Blueprint for BeGraphino Backend
+# Note: The backend becomes runnable once Kiro implements backend/main.py and
+# the core/runtime/compiler/workloads/api modules.
+# Note: healthCheckPath is intentionally omitted because no health-check
+# endpoint is currently defined in docs/02-data-and-api-contracts.md.
+
+services:
+  - type: web
+    name: begraphino-api
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install ./backend
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TITAN_PRIMARY_MODEL
+        value: gemini-helium
+      - key: TITAN_FALLBACK_MODEL
+        value: gemini-4-hydrogen
+      - key: TITAN_TERTIARY_MODEL
+        value: gemini-3.8-flash
+      - key: MIMAS_PRIMARY_MODEL
+        value: gemini-3.1-flash-lite
+      - key: MIMAS_FALLBACK_MODEL
+        value: gemini-3.5-flash-lite
+      - key: TITAN_RPM
+        value: "4"
+      - key: MIMAS_RPM
+        value: "12"
+      - key: SQLITE_DB_PATH
+        value: ./begraphino.db
+      - key: CORS_ORIGINS
+        value: http://localhost:5173

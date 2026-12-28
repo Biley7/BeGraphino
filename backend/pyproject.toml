@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "begraphino-backend"
+version = "0.1.0"
+description = "BeGraphino — MAST-Guided Agentic Workflow Compiler & Governed Runtime"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [
+  { name = "Binayak Roy" },
+]
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "sse-starlette",
+  "pydantic>=2.9",
+  "pydantic-settings",
+  "aiosqlite",
+  "google-genai",
+  "httpx",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+  "ruff",
+]
+
+[tool.setuptools]
+# Keep flat package discovery disabled so pip installs dependencies cleanly
+# while Kiro implements backend.* modules invoked from the repository root.
+py-modules = []
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
