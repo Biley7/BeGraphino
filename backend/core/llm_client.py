@@ -271,7 +271,7 @@ class GeminiTransport:
                 config=types.GenerateContentConfig(
                     system_instruction=system_prompt,
                     response_mime_type="application/json",
-                    response_schema=response_schema,
+                    response_json_schema=response_schema.model_json_schema(),
                 ),
             )
         except genai_errors.APIError as exc:
