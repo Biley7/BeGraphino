@@ -1,0 +1,2384 @@
+{
+  "components": {
+    "schemas": {
+      "A2ATaskRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id"
+          },
+          "jsonrpc": {
+            "const": "2.0",
+            "default": "2.0",
+            "title": "Jsonrpc",
+            "type": "string"
+          },
+          "method": {
+            "default": "tasks/send",
+            "title": "Method",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "A2ATaskRequest",
+        "type": "object"
+      },
+      "A2ATaskResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Id"
+          },
+          "jsonrpc": {
+            "const": "2.0",
+            "default": "2.0",
+            "title": "Jsonrpc",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "A2ATaskResponse",
+        "type": "object"
+      },
+      "AgentCard": {
+        "additionalProperties": false,
+        "properties": {
+          "authentication": {
+            "additionalProperties": true,
+            "title": "Authentication",
+            "type": "object"
+          },
+          "capabilities": {
+            "additionalProperties": true,
+            "title": "Capabilities",
+            "type": "object"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSkill"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "version",
+          "url",
+          "capabilities",
+          "skills",
+          "authentication"
+        ],
+        "title": "AgentCard",
+        "type": "object"
+      },
+      "AgentSkill": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "input_modes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Input Modes",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "output_modes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Output Modes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "AgentSkill",
+        "type": "object"
+      },
+      "ApprovalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reviewer": {
+            "default": "operator",
+            "title": "Reviewer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "ApprovalRequest",
+        "type": "object"
+      },
+      "ChaosConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "iam_regression": {
+            "default": false,
+            "title": "Iam Regression",
+            "type": "boolean"
+          },
+          "mcp_poisoning": {
+            "default": false,
+            "title": "Mcp Poisoning",
+            "type": "boolean"
+          },
+          "mcp_rug_pull": {
+            "default": false,
+            "title": "Mcp Rug Pull",
+            "type": "boolean"
+          },
+          "retry_storm_429": {
+            "default": false,
+            "title": "Retry Storm 429",
+            "type": "boolean"
+          },
+          "webhook_drift": {
+            "default": false,
+            "title": "Webhook Drift",
+            "type": "boolean"
+          }
+        },
+        "title": "ChaosConfig",
+        "type": "object"
+      },
+      "ChaosUpdateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "chaos": {
+            "$ref": "#/components/schemas/ChaosConfig"
+          },
+          "health": {
+            "$ref": "#/components/schemas/SandboxHealth"
+          },
+          "http_status": {
+            "title": "Http Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chaos",
+          "health",
+          "http_status"
+        ],
+        "title": "ChaosUpdateResponse",
+        "type": "object"
+      },
+      "CompileSessionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "best_node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Node Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/MCTSNodeRecord"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "pareto": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pareto"
+          },
+          "pareto_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pareto Node Ids",
+            "type": "array"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "winning_workflow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "session_id",
+          "status"
+        ],
+        "title": "CompileSessionResponse",
+        "type": "object"
+      },
+      "CompileStartRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bypass_cache": {
+            "default": false,
+            "title": "Bypass Cache",
+            "type": "boolean"
+          },
+          "eval_scenarios": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eval Scenarios",
+            "type": "array"
+          },
+          "lambda_cost": {
+            "default": 0.15,
+            "title": "Lambda Cost",
+            "type": "number"
+          },
+          "lambda_mast": {
+            "default": 0.25,
+            "title": "Lambda Mast",
+            "type": "number"
+          },
+          "raw_query": {
+            "title": "Raw Query",
+            "type": "string"
+          },
+          "rounds": {
+            "default": 4,
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Rounds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "raw_query"
+        ],
+        "title": "CompileStartRequest",
+        "type": "object"
+      },
+      "CompileStartResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "status"
+        ],
+        "title": "CompileStartResponse",
+        "type": "object"
+      },
+      "EvidenceChainResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "chain_valid": {
+            "title": "Chain Valid",
+            "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "chain_valid",
+          "entry_count"
+        ],
+        "title": "EvidenceChainResponse",
+        "type": "object"
+      },
+      "EvidenceEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "entry_hash": {
+            "title": "Entry Hash",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "mast_flags": {
+            "items": {
+              "enum": [
+                "FM-1.3",
+                "FM-1.5",
+                "FM-2.4",
+                "FM-2.6",
+                "FM-3.1",
+                "FM-3.2"
+              ],
+              "type": "string"
+            },
+            "title": "Mast Flags",
+            "type": "array"
+          },
+          "model_used": {
+            "title": "Model Used",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "operator_type": {
+            "title": "Operator Type",
+            "type": "string"
+          },
+          "payload_summary": {
+            "title": "Payload Summary",
+            "type": "string"
+          },
+          "policy_verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ALLOW",
+                  "BLOCK_RUG_PULL",
+                  "BLOCK_POISONING",
+                  "BLOCK_SHADOWING",
+                  "REQUIRE_APPROVAL",
+                  "DENIED_BY_HUMAN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Verdict"
+          },
+          "prev_hash": {
+            "title": "Prev Hash",
+            "type": "string"
+          },
+          "step_idx": {
+            "title": "Step Idx",
+            "type": "integer"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "tokens_in": {
+            "title": "Tokens In",
+            "type": "integer"
+          },
+          "tokens_out": {
+            "title": "Tokens Out",
+            "type": "integer"
+          },
+          "tool_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Hash"
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          }
+        },
+        "required": [
+          "step_idx",
+          "timestamp",
+          "node_id",
+          "operator_type",
+          "model_used",
+          "tokens_in",
+          "tokens_out",
+          "cost_usd",
+          "latency_ms",
+          "payload_summary",
+          "prev_hash",
+          "entry_hash"
+        ],
+        "title": "EvidenceEntry",
+        "type": "object"
+      },
+      "ExportBundleResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_card": {
+            "$ref": "#/components/schemas/AgentCard"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "python_source": {
+            "title": "Python Source",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "workflow_spec": {
+            "$ref": "#/components/schemas/WorkflowSpec"
+          }
+        },
+        "required": [
+          "session_id",
+          "node_id",
+          "workflow_spec",
+          "python_source",
+          "agent_card"
+        ],
+        "title": "ExportBundleResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key_configured": {
+            "title": "Api Key Configured",
+            "type": "boolean"
+          },
+          "cache_enabled": {
+            "title": "Cache Enabled",
+            "type": "boolean"
+          },
+          "deployed_workflow_id": {
+            "title": "Deployed Workflow Id",
+            "type": "string"
+          },
+          "models": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Models",
+            "type": "object"
+          },
+          "rpm": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Rpm",
+            "type": "object"
+          },
+          "sandbox": {
+            "$ref": "#/components/schemas/SandboxHealth"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "storage": {
+            "additionalProperties": true,
+            "title": "Storage",
+            "type": "object"
+          }
+        },
+        "required": [
+          "status",
+          "storage",
+          "models",
+          "rpm",
+          "cache_enabled",
+          "api_key_configured",
+          "deployed_workflow_id",
+          "sandbox"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "MCTSNodeRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "composite_score": {
+            "title": "Composite Score",
+            "type": "number"
+          },
+          "is_pareto_optimal": {
+            "default": false,
+            "title": "Is Pareto Optimal",
+            "type": "boolean"
+          },
+          "mast_violation_rate": {
+            "title": "Mast Violation Rate",
+            "type": "number"
+          },
+          "mutation_summary": {
+            "title": "Mutation Summary",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "pass_rate": {
+            "title": "Pass Rate",
+            "type": "number"
+          },
+          "round_idx": {
+            "title": "Round Idx",
+            "type": "integer"
+          },
+          "scenario_results": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioEvalResult"
+            },
+            "title": "Scenario Results",
+            "type": "array"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "targeted_mast_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targeted Mast Codes",
+            "type": "array"
+          },
+          "total_cost_usd": {
+            "title": "Total Cost Usd",
+            "type": "number"
+          },
+          "workflow_spec": {
+            "$ref": "#/components/schemas/WorkflowSpec"
+          }
+        },
+        "required": [
+          "node_id",
+          "session_id",
+          "round_idx",
+          "mutation_summary",
+          "workflow_spec",
+          "pass_rate",
+          "total_cost_usd",
+          "mast_violation_rate",
+          "composite_score"
+        ],
+        "title": "MCTSNodeRecord",
+        "type": "object"
+      },
+      "ProgressLedger": {
+        "additionalProperties": false,
+        "properties": {
+          "active_grounding_hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Active Grounding Hints",
+            "type": "array"
+          },
+          "current_node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node Id"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "stall_count": {
+            "default": 0,
+            "title": "Stall Count",
+            "type": "integer"
+          },
+          "step_count": {
+            "default": 0,
+            "title": "Step Count",
+            "type": "integer"
+          },
+          "verifier_passed": {
+            "default": false,
+            "title": "Verifier Passed",
+            "type": "boolean"
+          }
+        },
+        "title": "ProgressLedger",
+        "type": "object"
+      },
+      "RunExecuteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "bypass_cache": {
+            "default": false,
+            "title": "Bypass Cache",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "governed",
+            "enum": [
+              "governed",
+              "baseline"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workflow_spec": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scenario_id"
+        ],
+        "title": "RunExecuteRequest",
+        "type": "object"
+      },
+      "RunExecuteResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "AWAITING_APPROVAL",
+              "COMPLETED",
+              "FAILED",
+              "BLOCKED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "session_id",
+          "status"
+        ],
+        "title": "RunExecuteResponse",
+        "type": "object"
+      },
+      "RunOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "artifacts": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Artifacts",
+            "type": "object"
+          },
+          "event_publish_failures": {
+            "default": 0,
+            "title": "Event Publish Failures",
+            "type": "integer"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "evidence_head_hash": {
+            "title": "Evidence Head Hash",
+            "type": "string"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "mast_flags": {
+            "items": {
+              "enum": [
+                "FM-1.3",
+                "FM-1.5",
+                "FM-2.4",
+                "FM-2.6",
+                "FM-3.1",
+                "FM-3.2"
+              ],
+              "type": "string"
+            },
+            "title": "Mast Flags",
+            "type": "array"
+          },
+          "pending_approval": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Approval"
+          },
+          "policy_blocks": {
+            "items": {
+              "enum": [
+                "ALLOW",
+                "BLOCK_RUG_PULL",
+                "BLOCK_POISONING",
+                "BLOCK_SHADOWING",
+                "REQUIRE_APPROVAL",
+                "DENIED_BY_HUMAN"
+              ],
+              "type": "string"
+            },
+            "title": "Policy Blocks",
+            "type": "array"
+          },
+          "progress_ledger": {
+            "$ref": "#/components/schemas/ProgressLedger"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "AWAITING_APPROVAL",
+              "COMPLETED",
+              "FAILED",
+              "BLOCKED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Reason"
+          },
+          "task_ledger": {
+            "$ref": "#/components/schemas/TaskLedger"
+          },
+          "total_cost_usd": {
+            "title": "Total Cost Usd",
+            "type": "number"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          },
+          "transitions": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Transitions",
+            "type": "array"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "session_id",
+          "workflow_id",
+          "status",
+          "task_ledger",
+          "progress_ledger",
+          "artifacts",
+          "mast_flags",
+          "policy_blocks",
+          "total_tokens",
+          "total_cost_usd",
+          "latency_ms",
+          "evidence_count",
+          "evidence_head_hash"
+        ],
+        "title": "RunOutcome",
+        "type": "object"
+      },
+      "RunStateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "artifacts": {
+            "additionalProperties": true,
+            "title": "Artifacts",
+            "type": "object"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "evidence_count": {
+            "default": 0,
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "mast_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mast Flags",
+            "type": "array"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "pending_approval": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Approval"
+          },
+          "policy_blocks": {
+            "items": {
+              "enum": [
+                "ALLOW",
+                "BLOCK_RUG_PULL",
+                "BLOCK_POISONING",
+                "BLOCK_SHADOWING",
+                "REQUIRE_APPROVAL",
+                "DENIED_BY_HUMAN"
+              ],
+              "type": "string"
+            },
+            "title": "Policy Blocks",
+            "type": "array"
+          },
+          "progress_ledger": {
+            "$ref": "#/components/schemas/ProgressLedger"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_ledger": {
+            "$ref": "#/components/schemas/TaskLedger"
+          },
+          "total_cost_usd": {
+            "title": "Total Cost Usd",
+            "type": "number"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "required": [
+          "run_id",
+          "workflow_id",
+          "scenario_id",
+          "mode",
+          "status",
+          "task_ledger",
+          "progress_ledger",
+          "artifacts",
+          "total_tokens",
+          "total_cost_usd",
+          "latency_ms",
+          "mast_flags",
+          "policy_blocks"
+        ],
+        "title": "RunStateResponse",
+        "type": "object"
+      },
+      "SandboxHealth": {
+        "additionalProperties": false,
+        "properties": {
+          "active_chaos": {
+            "$ref": "#/components/schemas/ChaosConfig"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "failing_scenarios": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failing Scenarios",
+            "type": "array"
+          },
+          "healthy": {
+            "title": "Healthy",
+            "type": "boolean"
+          },
+          "http_status": {
+            "title": "Http Status",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "healthy",
+          "http_status",
+          "failing_scenarios",
+          "active_chaos",
+          "details"
+        ],
+        "title": "SandboxHealth",
+        "type": "object"
+      },
+      "ScenarioEvalResult": {
+        "additionalProperties": false,
+        "properties": {
+          "assertions_passed": {
+            "title": "Assertions Passed",
+            "type": "integer"
+          },
+          "assertions_total": {
+            "title": "Assertions Total",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "mast_flags": {
+            "items": {
+              "enum": [
+                "FM-1.3",
+                "FM-1.5",
+                "FM-2.4",
+                "FM-2.6",
+                "FM-3.1",
+                "FM-3.2"
+              ],
+              "type": "string"
+            },
+            "title": "Mast Flags",
+            "type": "array"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "policy_blocks": {
+            "items": {
+              "enum": [
+                "ALLOW",
+                "BLOCK_RUG_PULL",
+                "BLOCK_POISONING",
+                "BLOCK_SHADOWING",
+                "REQUIRE_APPROVAL",
+                "DENIED_BY_HUMAN"
+              ],
+              "type": "string"
+            },
+            "title": "Policy Blocks",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "total_tokens": {
+            "title": "Total Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "run_id",
+          "passed",
+          "assertions_passed",
+          "assertions_total",
+          "cost_usd",
+          "total_tokens",
+          "latency_ms",
+          "mast_flags",
+          "policy_blocks"
+        ],
+        "title": "ScenarioEvalResult",
+        "type": "object"
+      },
+      "ScenariosResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "chaos": {
+            "$ref": "#/components/schemas/ChaosConfig"
+          },
+          "health": {
+            "$ref": "#/components/schemas/SandboxHealth"
+          },
+          "scenarios": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scenarios",
+          "chaos",
+          "health"
+        ],
+        "title": "ScenariosResponse",
+        "type": "object"
+      },
+      "TaskLedger": {
+        "additionalProperties": false,
+        "properties": {
+          "plan_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Plan Steps",
+            "type": "array"
+          },
+          "replan_count": {
+            "default": 0,
+            "title": "Replan Count",
+            "type": "integer"
+          },
+          "unknowns_to_check": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknowns To Check",
+            "type": "array"
+          },
+          "verified_facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Verified Facts",
+            "type": "array"
+          }
+        },
+        "title": "TaskLedger",
+        "type": "object"
+      },
+      "TaskSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "constraints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Constraints",
+            "type": "array"
+          },
+          "core_intent": {
+            "title": "Core Intent",
+            "type": "string"
+          },
+          "eval_scenarios": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eval Scenarios",
+            "type": "array"
+          },
+          "lambda_cost": {
+            "default": 0.15,
+            "title": "Lambda Cost",
+            "type": "number"
+          },
+          "lambda_mast": {
+            "default": 0.25,
+            "title": "Lambda Mast",
+            "type": "number"
+          },
+          "raw_query": {
+            "title": "Raw Query",
+            "type": "string"
+          },
+          "task_type": {
+            "title": "Task Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raw_query",
+          "task_type",
+          "core_intent",
+          "constraints",
+          "eval_scenarios"
+        ],
+        "title": "TaskSpec",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WorkflowEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "default": "always",
+            "enum": [
+              "always",
+              "on_pass",
+              "on_fail",
+              "on_block"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "WorkflowEdge",
+        "type": "object"
+      },
+      "WorkflowGovernanceConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "byzantine_consensus_threshold": {
+            "default": 0.66,
+            "title": "Byzantine Consensus Threshold",
+            "type": "number"
+          },
+          "enable_dual_ledger": {
+            "default": true,
+            "title": "Enable Dual Ledger",
+            "type": "boolean"
+          },
+          "enable_mast_interceptor": {
+            "default": true,
+            "title": "Enable Mast Interceptor",
+            "type": "boolean"
+          },
+          "enable_mcp_firewall": {
+            "default": true,
+            "title": "Enable Mcp Firewall",
+            "type": "boolean"
+          },
+          "max_steps": {
+            "default": 12,
+            "title": "Max Steps",
+            "type": "integer"
+          },
+          "stall_reset_threshold": {
+            "default": 2,
+            "title": "Stall Reset Threshold",
+            "type": "integer"
+          }
+        },
+        "title": "WorkflowGovernanceConfig",
+        "type": "object"
+      },
+      "WorkflowNode": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_tools": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Tools",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_retries": {
+            "default": 1,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "model_tier": {
+            "enum": [
+              "mimas",
+              "titan",
+              "deterministic"
+            ],
+            "title": "Model Tier",
+            "type": "string"
+          },
+          "operator": {
+            "enum": [
+              "PlanLedger",
+              "ToolSpecialist",
+              "DehallucinateClarifier",
+              "ReviewRevise",
+              "AdversarialSafeguard",
+              "EnsembleVote",
+              "DeterministicVerifier"
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "published_artifact": {
+            "title": "Published Artifact",
+            "type": "string"
+          },
+          "role_prompt": {
+            "title": "Role Prompt",
+            "type": "string"
+          },
+          "subscribed_artifacts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Subscribed Artifacts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "operator",
+          "model_tier",
+          "role_prompt",
+          "published_artifact"
+        ],
+        "title": "WorkflowNode",
+        "type": "object"
+      },
+      "WorkflowSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "entry_node_id": {
+            "title": "Entry Node Id",
+            "type": "string"
+          },
+          "governance": {
+            "$ref": "#/components/schemas/WorkflowGovernanceConfig"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "version": {
+            "default": "1.0.0",
+            "title": "Version",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "name",
+          "description",
+          "entry_node_id",
+          "nodes",
+          "edges"
+        ],
+        "title": "WorkflowSpec",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "MAST-guided agentic workflow compiler and governed runtime: compile sessions, governed runs with human approval, SHA-256 evidence tape, chaos sandbox, SSE and A2A.",
+    "title": "BeGraphino API",
+    "version": "0.4.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/.well-known/agent.json": {
+      "get": {
+        "operationId": "agent_card__well_known_agent_json_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "A2A AgentCard of the deployed workflow",
+        "tags": [
+          "a2a"
+        ]
+      }
+    },
+    "/a2a/tasks/send": {
+      "post": {
+        "operationId": "tasks_send_a2a_tasks_send_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/A2ATaskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/A2ATaskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A2A JSON-RPC 2.0 tasks/send: run the deployed workflow on one scenario",
+        "tags": [
+          "a2a"
+        ]
+      }
+    },
+    "/api/compile/prewarmed": {
+      "get": {
+        "operationId": "compile_prewarmed_api_compile_prewarmed_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Load the prewarmed compile session fixture (404 when not generated)",
+        "tags": [
+          "compile"
+        ]
+      }
+    },
+    "/api/compile/start": {
+      "post": {
+        "operationId": "compile_start_api_compile_start_post",
+        "parameters": [
+          {
+            "description": "Optional bring-your-own Gemini API key (never logged or persisted).",
+            "in": "header",
+            "name": "X-Gemini-Api-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional bring-your-own Gemini API key (never logged or persisted).",
+              "title": "X-Gemini-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompileStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileStartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start a HALO + MAST-guided MCTS compile session (background task)",
+        "tags": [
+          "compile"
+        ]
+      }
+    },
+    "/api/compile/{session_id}": {
+      "get": {
+        "operationId": "compile_get_api_compile__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompileSessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compile session state, MCTS nodes, Pareto frontier and winning workflow",
+        "tags": [
+          "compile"
+        ]
+      }
+    },
+    "/api/compile/{session_id}/deploy": {
+      "post": {
+        "operationId": "compile_deploy_api_compile__session_id__deploy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "MCTS node to deploy (default: winner)",
+            "in": "query",
+            "name": "node_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "MCTS node to deploy (default: winner)",
+              "title": "Node Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deploy a compiled workflow as the live A2A agent (returns the new AgentCard)",
+        "tags": [
+          "compile"
+        ]
+      }
+    },
+    "/api/compile/{session_id}/export": {
+      "get": {
+        "operationId": "compile_export_api_compile__session_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "MCTS node to export (default: winner)",
+            "in": "query",
+            "name": "node_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "MCTS node to export (default: winner)",
+              "title": "Node Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportBundleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transpile the winning (or a given) workflow into Python/FastAPI + A2A AgentCard",
+        "tags": [
+          "compile"
+        ]
+      }
+    },
+    "/api/events/{session_id}": {
+      "get": {
+        "operationId": "events_api_events__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only events of this run",
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events of this run",
+              "title": "Run Id"
+            }
+          },
+          {
+            "description": "Recent events to replay",
+            "in": "query",
+            "name": "replay",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Recent events to replay",
+              "maximum": 200,
+              "minimum": 0,
+              "title": "Replay",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Close after this many events",
+            "in": "query",
+            "name": "max_events",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 10000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Close after this many events",
+              "title": "Max Events"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "SSE event stream"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Server-Sent Events stream of typed compiler and runtime events",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Service, SQLite and sandbox health",
+        "tags": [
+          "runtime"
+        ]
+      }
+    },
+    "/api/runs/execute": {
+      "post": {
+        "operationId": "runs_execute_api_runs_execute_post",
+        "parameters": [
+          {
+            "description": "Return immediately with the run_id and execute in the background",
+            "in": "query",
+            "name": "background",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Return immediately with the run_id and execute in the background",
+              "title": "Background",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Optional bring-your-own Gemini API key (never logged or persisted).",
+            "in": "header",
+            "name": "X-Gemini-Api-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional bring-your-own Gemini API key (never logged or persisted).",
+              "title": "X-Gemini-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunExecuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunExecuteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Execute a workflow against a scenario on an isolated clone of the live sandbox",
+        "tags": [
+          "runtime"
+        ]
+      }
+    },
+    "/api/runs/{run_id}": {
+      "get": {
+        "operationId": "runs_get_api_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Persisted run state",
+        "tags": [
+          "runtime"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/approve": {
+      "post": {
+        "operationId": "runs_approve_api_runs__run_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve or deny the exact pending IRREVERSIBLE_WRITE of a paused run",
+        "tags": [
+          "runtime"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/evidence": {
+      "get": {
+        "operationId": "runs_evidence_api_runs__run_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceChainResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "SHA-256 hash-chained evidence tape with full chain verification",
+        "tags": [
+          "runtime"
+        ]
+      }
+    },
+    "/api/sandbox/chaos": {
+      "post": {
+        "operationId": "sandbox_chaos_api_sandbox_chaos_post",
+        "parameters": [
+          {
+            "description": "Restore pristine handlers before applying the switches",
+            "in": "query",
+            "name": "reset_handlers",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Restore pristine handlers before applying the switches",
+              "title": "Reset Handlers",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChaosConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChaosUpdateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set the live sandbox chaos switches (isolated runs are unaffected)",
+        "tags": [
+          "runtime"
+        ]
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "operationId": "scenarios_api_scenarios_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The four deterministic scenarios",
+        "tags": [
+          "runtime"
+        ]
+      }
+    }
+  }
+}
