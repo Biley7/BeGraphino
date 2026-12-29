@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-labelledby="title desc">
+  <title id="title">BeGraphino: MAST-Guided Agentic Workflow Compiler &amp; Fail-Closed Governed Runtime</title>
+  <desc id="desc">Four-stage pipeline: 1. Compile with MCTS, 2. Govern with the MCP firewall, 3. Verify with the AST interpreter, 4. Attest on the SHA-256 evidence tape.</desc>
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .flow { fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; animation: flow 3s linear infinite; }
+    .ring { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -48; } }
+    @keyframes pulse { 0% { transform: scale(1); opacity: 0.45; } 100% { transform: scale(2.8); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .flow, .ring { animation: none; } }
+  </style>
+  <defs>
+    <clipPath id="card"><rect x="0.5" y="0.5" width="1199" height="239" rx="8"/></clipPath>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#0F172A" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Card -->
+  <rect x="0.5" y="0.5" width="1199" height="239" rx="8" fill="#FFFFFF"/>
+  <rect clip-path="url(#card)" x="0" y="0" width="1200" height="240" fill="url(#grid)" opacity="0.04"/>
+  <rect x="0.5" y="0.5" width="1199" height="239" rx="8" fill="none" stroke="#E2E8F0"/>
+
+  <!-- Emblem: geometry copied from frontend/src/assets/BeGraphinoLogo.tsx (viewBox 32x32, scaled 2x) -->
+  <g transform="translate(40 46) scale(2)" fill="none">
+    <path d="M5 8L14 16M5 24L14 16M14 16H21" stroke="#0F172A" stroke-width="2" stroke-linecap="square"/>
+    <path d="M14 16L19 7.5M14 16L19 24.5" stroke="#0F172A" stroke-width="1.25" stroke-linecap="square" opacity="0.45"/>
+    <circle cx="5" cy="8" r="2.5" fill="#0F172A"/>
+    <circle cx="5" cy="24" r="2.5" fill="#0F172A"/>
+    <circle cx="14" cy="16" r="3" fill="#0F172A"/>
+    <circle cx="19.5" cy="7" r="1.75" fill="#0F172A" opacity="0.45"/>
+    <circle cx="19.5" cy="25" r="1.75" fill="#0F172A" opacity="0.45"/>
+    <rect x="21.5" y="12.5" width="7" height="7" stroke="#047857" stroke-width="2"/>
+    <rect x="24" y="15" width="2" height="2" fill="#047857"/>
+  </g>
+
+  <!-- Title block -->
+  <text class="sans" x="124" y="80" font-size="36" font-weight="700" letter-spacing="-0.7" fill="#0F172A">BeGraphino</text>
+  <text class="sans" x="125" y="106" font-size="15" fill="#475569">MAST-Guided Agentic Workflow Compiler &amp; Fail-Closed Governed Runtime</text>
+
+  <!-- Live status -->
+  <rect x="916.5" y="44.5" width="243" height="24" rx="12" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <circle class="ring" cx="934" cy="56.5" r="4" fill="#059669"/>
+  <circle cx="934" cy="56.5" r="4" fill="#059669"/>
+  <text class="mono" x="946" y="60.5" font-size="11" font-weight="600" letter-spacing="0.2" fill="#0F172A">API 200 OK · 447 TESTS PASSING</text>
+  <text class="mono" x="1160" y="94" font-size="11" text-anchor="end" fill="#475569">Python 3.12 · FastAPI · SQLite WAL · google-genai</text>
+
+  <!-- Divider -->
+  <path d="M40 132.5H1160" stroke="#E2E8F0"/>
+
+  <!-- Pipeline -->
+  <g>
+    <rect x="40.5" y="150.5" width="250" height="56" rx="4" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="56" y="166" width="8" height="8" fill="#2563EB"/>
+    <text class="mono" x="74" y="174" font-size="12" font-weight="700" letter-spacing="0.3" fill="#0F172A">1. COMPILE · MCTS</text>
+    <text class="sans" x="74" y="193" font-size="12" fill="#475569">MAST-guided topology search</text>
+
+    <rect x="330.5" y="150.5" width="250" height="56" rx="4" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="346" y="166" width="8" height="8" fill="#D97706"/>
+    <text class="mono" x="364" y="174" font-size="12" font-weight="700" letter-spacing="0.3" fill="#0F172A">2. GOVERN · MCP FIREWALL</text>
+    <text class="sans" x="364" y="193" font-size="12" fill="#475569">5 gates · fail-closed tool calls</text>
+
+    <rect x="620.5" y="150.5" width="250" height="56" rx="4" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="636" y="166" width="8" height="8" fill="#059669"/>
+    <text class="mono" x="654" y="174" font-size="12" font-weight="700" letter-spacing="0.3" fill="#0F172A">3. VERIFY · AST INTERPRETER</text>
+    <text class="sans" x="654" y="193" font-size="12" fill="#475569">Only path to COMPLETED</text>
+
+    <rect x="910.5" y="150.5" width="250" height="56" rx="4" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="926" y="166" width="8" height="8" fill="none" stroke="#0F172A" stroke-width="2"/>
+    <text class="mono" x="944" y="174" font-size="12" font-weight="700" letter-spacing="0.3" fill="#0F172A">4. ATTEST · SHA-256 TAPE</text>
+    <text class="sans" x="944" y="193" font-size="12" fill="#475569">Append-only evidence chain</text>
+  </g>
+
+  <!-- Signal flow -->
+  <path class="flow" d="M292 178.5H327" stroke="#2563EB" marker-end="url(#arrow)"/>
+  <path class="flow" d="M582 178.5H617" stroke="#D97706" marker-end="url(#arrow)"/>
+  <path class="flow" d="M872 178.5H907" stroke="#059669" marker-end="url(#arrow)"/>
+</svg>

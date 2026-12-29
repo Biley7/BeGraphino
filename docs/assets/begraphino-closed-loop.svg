@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-labelledby="title desc">
+  <title id="title">BeGraphino closed-loop architecture</title>
+  <desc id="desc">Plane 1 Compiler (HALO parser, MCTS optimizer, 2D Pareto front, Python/A2A transpiler) sends candidate workflows into Plane 2 Governed Runtime (5-gate MCP firewall, dual ledgers, sub-millisecond MAST detector, AST-walking verifier). The verifier attests to Plane 3 Verifiable Audit (SHA-256 hash-chained evidence tape and the A2A agent card). MAST diagnostics FM-1.3 to FM-3.2 feed back into the MCTS mutation selector.</desc>
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .plane { fill: #F8FAFC; stroke: #E2E8F0; }
+    .node { fill: #FFFFFF; stroke: #E2E8F0; }
+    .kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.9px; }
+    .ptitle { font-size: 14px; font-weight: 700; fill: #0F172A; }
+    .ppath { font-size: 10px; fill: #475569; }
+    .ntitle { font-size: 12px; font-weight: 600; fill: #0F172A; }
+    .ndetail { font-size: 10px; fill: #475569; }
+    .flow { fill: none; stroke-width: 1.5; stroke-dasharray: 5 5; animation: flow 4s linear infinite; }
+    .short { fill: none; stroke: #94A3B8; stroke-width: 1.25; stroke-dasharray: 3 3; animation: flow 3s linear infinite; }
+    .feedback { animation-duration: 5s; }
+    .block { fill: #FFFFFF; stroke: #E2E8F0; animation: seal 5s linear infinite; }
+    .b1 { animation-delay: 1s; } .b2 { animation-delay: 2s; } .b3 { animation-delay: 3s; } .b4 { animation-delay: 4s; }
+    @keyframes flow { to { stroke-dashoffset: -60; } }
+    @keyframes seal { 0% { stroke: #E2E8F0; } 6% { stroke: #059669; } 24% { stroke: #059669; } 32%, 100% { stroke: #E2E8F0; } }
+    @media (prefers-reduced-motion: reduce) { .flow, .short, .block { animation: none; } }
+  </style>
+  <defs>
+    <marker id="a-slate" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#94A3B8"/></marker>
+    <marker id="a-cobalt" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#2563EB"/></marker>
+    <marker id="a-amber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#D97706"/></marker>
+    <marker id="a-emerald" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#059669"/></marker>
+  </defs>
+
+  <!-- Card -->
+  <rect x="0.5" y="0.5" width="1199" height="339" rx="8" fill="#FFFFFF" stroke="#E2E8F0"/>
+
+  <!-- ============ PLANE 1 · COMPILER ============ -->
+  <rect class="plane" x="24.5" y="20.5" width="876" height="88" rx="6"/>
+  <text class="mono kicker" x="40" y="48" fill="#2563EB">PLANE 1</text>
+  <text class="sans ptitle" x="40" y="68">Compiler</text>
+  <text class="mono ppath" x="40" y="86">backend/compiler</text>
+
+  <rect class="node" x="172.5" y="34.5" width="167" height="60" rx="4"/>
+  <rect x="320" y="41" width="6" height="6" fill="#2563EB"/>
+  <text class="sans ntitle" x="185" y="59">HALO Parser</text>
+  <text class="mono ndetail" x="185" y="78">NL → TaskSpec</text>
+
+  <rect class="node" x="355.5" y="34.5" width="167" height="60" rx="4"/>
+  <rect x="503" y="41" width="6" height="6" fill="#2563EB"/>
+  <text class="sans ntitle" x="368" y="59">MCTS Optimizer</text>
+  <text class="mono ndetail" x="368" y="78">7 MAST-guided mutations</text>
+
+  <rect class="node" x="538.5" y="34.5" width="167" height="60" rx="4"/>
+  <rect x="686" y="41" width="6" height="6" fill="#2563EB"/>
+  <text class="sans ntitle" x="551" y="59">2D Pareto Front</text>
+  <text class="mono ndetail" x="551" y="78">pass rate × USD cost</text>
+
+  <rect class="node" x="721.5" y="34.5" width="167" height="60" rx="4"/>
+  <rect x="869" y="41" width="6" height="6" fill="#2563EB"/>
+  <text class="sans ntitle" x="734" y="59">Python/A2A Transpiler</text>
+  <text class="mono ndetail" x="734" y="78">FastAPI · AgentCard</text>
+
+  <path class="short" d="M341 64.5H353" marker-end="url(#a-slate)"/>
+  <path class="short" d="M524 64.5H536" marker-end="url(#a-slate)"/>
+  <path class="short" d="M707 64.5H719" marker-end="url(#a-slate)"/>
+
+  <!-- Loop key -->
+  <text class="mono kicker" x="924" y="42" fill="#475569">LOOP KEY</text>
+  <path d="M924 58.5H952" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text class="sans" x="962" y="62" font-size="11" fill="#475569">candidate × scenario</text>
+  <path d="M924 76.5H952" stroke="#D97706" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text class="sans" x="962" y="80" font-size="11" fill="#475569">MAST diagnostics → MCTS mutation</text>
+  <path d="M924 94.5H952" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text class="sans" x="962" y="98" font-size="11" fill="#475569">attestation · deploy winner</text>
+
+  <!-- ============ PLANE 2 · GOVERNED RUNTIME ============ -->
+  <rect class="plane" x="300.5" y="128.5" width="876" height="88" rx="6"/>
+  <text class="mono kicker" x="316" y="156" fill="#D97706">PLANE 2</text>
+  <text class="sans ptitle" x="316" y="176" font-size="13">Governed Runtime</text>
+  <text class="mono ppath" x="316" y="194">backend/runtime</text>
+
+  <rect class="node" x="448.5" y="142.5" width="167" height="60" rx="4"/>
+  <rect x="596" y="149" width="6" height="6" fill="#DC2626"/>
+  <text class="sans ntitle" x="461" y="167">5-Gate MCP Firewall</text>
+  <text class="mono ndetail" x="461" y="186">fail-closed · pinned</text>
+
+  <rect class="node" x="631.5" y="142.5" width="167" height="60" rx="4"/>
+  <rect x="779" y="149" width="6" height="6" fill="#D97706"/>
+  <text class="sans ntitle" x="644" y="167">Dual Ledgers</text>
+  <text class="mono ndetail" x="644" y="186">Task + Progress</text>
+
+  <rect class="node" x="814.5" y="142.5" width="167" height="60" rx="4"/>
+  <rect x="962" y="149" width="6" height="6" fill="#D97706"/>
+  <text class="sans ntitle" x="827" y="167">Sub-ms MAST Detector</text>
+  <text class="mono ndetail" x="827" y="186">6 modes · 0 LLM calls</text>
+
+  <rect class="node" x="997.5" y="142.5" width="167" height="60" rx="4"/>
+  <rect x="1145" y="149" width="6" height="6" fill="#059669"/>
+  <text class="sans ntitle" x="1010" y="167">AST-Walking Verifier</text>
+  <text class="mono ndetail" x="1010" y="186">only path → COMPLETED</text>
+
+  <path class="short" d="M617 172.5H629" marker-end="url(#a-slate)"/>
+  <path class="short" d="M800 172.5H812" marker-end="url(#a-slate)"/>
+  <path class="short" d="M983 172.5H995" marker-end="url(#a-slate)"/>
+
+  <!-- MAST feedback annotation -->
+  <text class="mono kicker" x="40" y="152" fill="#D97706">MAST FEEDBACK</text>
+  <text class="mono" x="40" y="171" font-size="10.5" fill="#0F172A">FM-1.3 · FM-1.5 · FM-2.4</text>
+  <text class="mono" x="40" y="186" font-size="10.5" fill="#0F172A">FM-2.6 · FM-3.1 · FM-3.2</text>
+  <text class="sans" x="40" y="204" font-size="11" fill="#475569">flags select the next MCTS mutation</text>
+
+  <!-- ============ PLANE 3 · VERIFIABLE AUDIT ============ -->
+  <rect class="plane" x="24.5" y="236.5" width="1152" height="84" rx="6"/>
+  <text class="mono kicker" x="40" y="262" fill="#059669">PLANE 3</text>
+  <text class="sans ptitle" x="40" y="282">Verifiable Audit</text>
+  <text class="mono ppath" x="40" y="300">runtime + api</text>
+
+  <rect class="node" x="172.5" y="250.5" width="809" height="56" rx="4"/>
+  <rect x="184" y="263" width="6" height="6" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+  <text class="sans ntitle" x="198" y="270">SHA-256 Hash-Chained Evidence Tape</text>
+  <text class="mono ndetail" x="198" y="290">every step · policy verdict · MAST flag</text>
+
+  <rect class="block" x="520.5" y="267.5" width="70" height="22" rx="3"/>
+  <rect class="block b1" x="608.5" y="267.5" width="70" height="22" rx="3"/>
+  <rect class="block b2" x="696.5" y="267.5" width="70" height="22" rx="3"/>
+  <rect class="block b3" x="784.5" y="267.5" width="70" height="22" rx="3"/>
+  <rect class="block b4" x="872.5" y="267.5" width="70" height="22" rx="3"/>
+  <path d="M591 278.5H608M679 278.5H696M767 278.5H784M855 278.5H872" stroke="#94A3B8"/>
+  <text class="mono" font-size="9.5" fill="#0F172A" text-anchor="middle">
+    <tspan x="555.5" y="282">GENESIS</tspan>
+    <tspan x="643.5" y="282">entry 1</tspan>
+    <tspan x="731.5" y="282">entry 2</tspan>
+    <tspan x="819.5" y="282">entry n</tspan>
+    <tspan x="907.5" y="282">head</tspan>
+  </text>
+
+  <rect class="node" x="997.5" y="250.5" width="167" height="56" rx="4"/>
+  <rect x="1145" y="257" width="6" height="6" fill="#2563EB"/>
+  <text class="sans ntitle" x="1010" y="270">A2A Agent Card</text>
+  <text class="mono ndetail" x="1010" y="290" font-size="9.5">/.well-known/agent.json</text>
+
+  <!-- ============ CROSS-PLANE SIGNALS ============ -->
+  <!-- Plane 1 MCTS -> Plane 2 firewall: candidate x scenario -->
+  <path class="flow" d="M505 96V118H560V140" stroke="#2563EB" marker-end="url(#a-cobalt)"/>
+  <!-- Plane 2 MAST detector -> Plane 1 MCTS mutation selector -->
+  <path class="flow feedback" d="M897 204V226H270V118H400V97" stroke="#D97706" marker-end="url(#a-amber)"/>
+  <!-- Plane 2 verifier -> Plane 3 evidence tape and A2A card -->
+  <path class="flow" d="M1030 204V228H960V248" stroke="#059669" marker-end="url(#a-emerald)"/>
+  <path class="flow" d="M1120 204V248" stroke="#059669" marker-end="url(#a-emerald)"/>
+</svg>

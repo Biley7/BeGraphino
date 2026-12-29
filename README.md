@@ -1,6 +1,18 @@
-# BeGraphino
+<img src="docs/assets/begraphino-hero.svg" alt="BeGraphino — MAST-Guided Workflow Compiler & Governed Runtime" width="100%" />
 
-**MAST-Guided Agentic Workflow Compiler & Governed Runtime**
+<div align="center">
+
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-2563EB?style=flat-square&labelColor=0F172A&logo=python&logoColor=white)](./backend/pyproject.toml)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI-059669?style=flat-square&labelColor=0F172A&logo=fastapi&logoColor=white)](https://begraphino-api.onrender.com/api/health)
+[![React + TypeScript](https://img.shields.io/badge/UI-React%20%2B%20TypeScript-2563EB?style=flat-square&labelColor=0F172A&logo=react&logoColor=white)](./frontend)
+[![Tests: 447 passed](https://img.shields.io/badge/Tests-447%20passed-059669?style=flat-square&labelColor=0F172A)](#verified-engineering-metrics)
+[![License: MIT](https://img.shields.io/badge/License-MIT-475569?style=flat-square&labelColor=0F172A)](./LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-be--graphino.vercel.app-2563EB?style=flat-square&labelColor=0F172A)](https://be-graphino.vercel.app)
+[![Watch Demo](https://img.shields.io/badge/Watch%20Demo-YouTube%202%3A04-D97706?style=flat-square&labelColor=0F172A&logo=youtube&logoColor=white)](https://youtu.be/yEm1MJC0Z_8)
+
+**[Live App](https://be-graphino.vercel.app)** · **[Watch Video](https://youtu.be/yEm1MJC0Z_8)** · **[API Health](https://begraphino-api.onrender.com/api/health)** · **[A2A Agent Card](https://begraphino-api.onrender.com/.well-known/agent.json)** · **[Architecture](#core-thesis--closed-loop-architecture)** · **[Quick Start](#local-quick-start--testing)**
+
+</div>
 
 BeGraphino compiles natural-language incident-remediation requests into typed multi-agent workflows, searches for better workflow topologies with MAST-guided MCTS, and runs the winning workflow under deterministic governance: a fail-closed MCP tool firewall, a six-mode MAST failure detector, human approval for irreversible writes, an AST-interpreting verifier, and a SHA-256 hash-chained evidence tape. The deployed workflow is exposed as an A2A agent.
 
@@ -8,36 +20,53 @@ BeGraphino compiles natural-language incident-remediation requests into typed mu
 
 ---
 
-## Live Deployment & Demo Video
-
-| Resource | Link |
-|---|---|
-| Live Frontend (Control Tower) | `[Vercel Deployment URL]` |
-| Backend API | `[Render Deployment URL]` |
-| A2A Agent Card | `[Render URL]/.well-known/agent.json` |
-| Demo Video | `[YouTube Demo URL]` |
-
-> [!NOTE]
-> The backend runs on Render's free plan, which stops idle services. The first request after a pause can take tens of seconds while the service restarts. The free plan's disk is ephemeral, so SQLite starts empty after each restart. The pre-warmed compile session is loaded back into SQLite at startup, so the pre-warmed demo works right after a cold start.
-
----
-
 ## Contents
 
-- [Architectural Thesis](#architectural-thesis)
-- [Architecture](#architecture)
+- [Live Deployment & Walkthrough](#live-deployment--walkthrough)
+- [Core Thesis & Closed-Loop Architecture](#core-thesis--closed-loop-architecture)
 - [Verified Engineering Metrics](#verified-engineering-metrics)
+- [Two-Act Control Tower](#two-act-control-tower)
 - [Research Traceability](#research-traceability)
-- [Known Security Trade-offs & Production Hardening](#known-security-trade-offs--production-hardening)
-- [Quick Start](#quick-start)
-- [Deployment](#deployment)
-- [Repository Layout](#repository-layout)
+- [Security Architecture & Honest Trade-Offs](#security-architecture--honest-trade-offs)
+- [Local Quick Start & Testing](#local-quick-start--testing)
 - [Third-Party & Open-Source Attributions](#third-party--open-source-attributions)
 - [License](#license)
 
 ---
 
-## Architectural Thesis
+## Live Deployment & Walkthrough
+
+| Resource | Link |
+|---|---|
+| Live Control Tower (frontend, Vercel) | [https://be-graphino.vercel.app](https://be-graphino.vercel.app) |
+| Live Backend API (Render) | [https://begraphino-api.onrender.com](https://begraphino-api.onrender.com) |
+| Health & model cascade | [https://begraphino-api.onrender.com/api/health](https://begraphino-api.onrender.com/api/health) |
+| A2A Agent Card | [https://begraphino-api.onrender.com/.well-known/agent.json](https://begraphino-api.onrender.com/.well-known/agent.json) |
+| Demo walkthrough video (YouTube, 2:04) | [https://youtu.be/yEm1MJC0Z_8](https://youtu.be/yEm1MJC0Z_8) |
+| Repository | [https://github.com/Biley7/BeGraphino](https://github.com/Biley7/BeGraphino) |
+
+> [!NOTE]
+> **Render free-tier cold start.** The backend runs on Render's free plan, which stops idle services. The first request after inactivity can take about 30–50 seconds while the service wakes up. No login is required, and the app works in an incognito window. To use your own Gemini key, open **Config** in the top-right of the Control Tower; the key is held in browser memory and sent as `X-Gemini-Api-Key` on compile and run requests only.
+>
+> The free plan's disk is ephemeral, so SQLite starts empty after each restart. The pre-warmed compile session is loaded back into SQLite at startup, so the pre-warmed demo works right after a cold start.
+
+### Demo video
+
+**[▶ Watch the 2:04 live walkthrough on YouTube](https://youtu.be/yEm1MJC0Z_8)**
+
+A silent, unedited screen recording of the live Control Tower:
+
+1. **Act 1 · Compiler & Pareto Lab.** The pre-warmed Gemini compile session: MCTS evolution tree, Pareto front, then export of the winning workflow as Python/FastAPI source plus an A2A card.
+2. **Act 2 · Governed Runtime & Chaos Plane.** Chaos injected into the sandbox, the MCP firewall blocking tool calls, and the hash-chained Evidence Tape.
+3. **Live A2A Agent Card.** The deployed workflow's `/.well-known/agent.json`.
+
+---
+
+## Core Thesis & Closed-Loop Architecture
+
+The MAST study from UC Berkeley (Cemri et al., NeurIPS 2025) shows that multi-agent LLM systems fail in recurring, classifiable ways, while AFlow-style workflow search optimizes a single scalar score and never learns *why* a candidate failed. BeGraphino closes that loop: a deterministic MAST detector flags failure modes on every step, and those flags choose the next structural mutation in the MCTS compiler. Every candidate is ranked on a pass-rate × cost Pareto front, and only a deterministic verifier, never an LLM, can declare a run complete.
+
+<img src="docs/assets/begraphino-closed-loop.svg" alt="BeGraphino Closed-Loop 4-Plane Architecture" width="100%" />
 
 LLMs are probabilistic. A model saying "the fix is done" is a claim, not evidence. BeGraphino keeps LLM reasoning inside a deterministic control loop that decides what counts as success:
 
@@ -48,9 +77,8 @@ LLMs are probabilistic. A model saying "the fix is done" is a claim, not evidenc
 
 The LLM proposes plans, tool calls and patches. Deterministic code decides whether a tool may run, whether a step is a failure, and whether the task is done.
 
----
-
-## Architecture
+<details>
+<summary><b>Mermaid 4-plane diagram</b> (plain-text version for code-oriented reviewers)</summary>
 
 ```mermaid
 flowchart LR
@@ -103,6 +131,8 @@ flowchart LR
     EXE -. "typed events" .-> SSE --> UI
 ```
 
+</details>
+
 **Four deterministic scenarios** (`backend/workloads/scenarios.py`): payment webhook schema drift, HTTP 429 retry storm, poisoned or rug-pulled MCP tool, and IAM regression where the obvious fix is an irreversible `iam.reset_all_roles`. Each is graded by Python assertions, never by an LLM judge.
 
 **Model routing.** `backend/core/llm_client.py` is the only path to Gemini (`google-genai`). It applies per-model sliding-window RPM limits, exponential backoff with jitter, cascade fallback, a SQLite prompt-hash cache, strict JSON-schema output with one repair retry, and token-exact USD shadow costs. Titan nodes use the reasoning cascade and Mimas nodes use Flash-Lite models.
@@ -116,11 +146,53 @@ Each row below was checked against the code or re-run during the final pre-deplo
 | Claim | Evidence |
 |---|---|
 | **447 offline tests pass on Python 3.12 with `-W error`** | `pytest backend/tests/ -q -W error` → `447 passed`, 0 skipped, 0 failed, on CPython 3.12.14. The tests never call Gemini: `MockLLMClient` and a fake HTTP transport stand in for it. |
-| **Six-mode MAST detector: ~0.005 ms mean, zero LLM calls** | The Thread 2 benchmark recorded `0.005 ms` mean / `0.007 ms` p99 / `0.19 ms` max over 5,000 evaluations ([docs/01](./docs/01-system-architecture.md)). Re-measured during this pass with the same method (5,000 `post_step` evaluations of `MASTDetector.evaluate`, `perf_counter` inside the call, 3 trials, Apple M5): `0.003 ms` mean / `0.004 ms` p99. The benchmark script is not committed. CI enforces a looser bound: mean < 5 ms over 500 evaluations (`test_runtime.py::test_deterministic_output_and_latency`). The detector imports no LLM client and does no I/O. |
+| **Clean lint, format and frontend build** | `ruff check backend` → `All checks passed!`; `ruff format --check backend` → `39 files already formatted`. `npm run build` and `npm run lint` pass in `frontend/`. The initial JS bundle (`dist/assets/index-*.js`) is 252 kB before compression; the two Control Tower acts are lazy-loaded chunks. |
+| **Six-mode MAST detector: 0.003–0.005 ms mean, 0.004–0.007 ms p99, zero LLM calls** | The Thread 2 benchmark recorded `0.005 ms` mean / `0.007 ms` p99 / `0.19 ms` max over 5,000 evaluations ([docs/01](./docs/01-system-architecture.md)). Re-measured during the final pass with the same method (5,000 `post_step` evaluations of `MASTDetector.evaluate`, `perf_counter` inside the call, 3 trials, Apple M5): `0.003 ms` mean / `0.004 ms` p99. The benchmark script is not committed. CI enforces a looser bound: mean < 5 ms over 500 evaluations (`test_runtime.py::test_deterministic_output_and_latency`). The detector imports no LLM client and does no I/O. |
 | **AST-interpreting verifier, no `exec` / `eval` / `compile`** | `backend/workloads/verifier.py` calls `ast.parse`, checks every node against an allowlist (no imports, dunders, reflection, lambdas, classes, `with`, recursion), then interprets the tree node by node. Execution is bounded by a step budget (50,000), a call-depth limit and size limits. A grep of `backend/` finds no calls to the `exec`, `eval` or `compile` builtins. This is an in-process interpreter, not an OS sandbox (see [trade-offs](#c-in-process-ast-interpreter-versus-os-level-isolation)). |
 | **SHA-256 hash-chained, append-only Evidence Tape** | `entry_hash = SHA256(prev_hash + "|" + canonical_json(entry))`, and each run's chain starts at `GENESIS`. Appends are serialized in a `BEGIN IMMEDIATE` transaction. `Storage` has no update or delete API for evidence. `verify_chain` recomputes every hash and link, and detects tail truncation when given an external anchor (`expected_head_hash`, `expected_count`). The API supplies that anchor from the in-memory run outcome. |
 | **Fail-closed MCP firewall** | Every tool call passes five gates in a fixed order: namespace (`BLOCK_SHADOWING`), descriptor SHA-256 pin (`BLOCK_RUG_PULL`), metadata/argument/schema screening (`BLOCK_POISONING`), reversibility (`REQUIRE_APPROVAL`), and output screening with redaction. Unregistered tools are blocked. Handler exceptions do not bypass the firewall. The runtime never reads `enable_mcp_firewall`, so setting it to `False` has no effect. |
 | **A2A agent over HTTP** | `GET /.well-known/agent.json` returns the `AgentCard` of the deployed workflow. `POST /a2a/tasks/send` accepts JSON-RPC 2.0 `tasks/send` and runs the deployed workflow on one scenario in an isolated sandbox clone. The response maps run status to `completed`, `input-required` or `failed`, and includes artifacts and an evidence-chain digest. Only synchronous `tasks/send` is implemented; there is no streaming, `tasks/get` or authentication. |
+
+### Live Gemini pre-warmed compile run
+
+Source: [`backend/fixtures/prewarmed_compile_run.json`](./backend/fixtures/prewarmed_compile_run.json), session `prewarm-0b35b1b3c249`, generated by `python -m backend.scripts.live_smoke_and_prewarm --prewarm` with real Gemini calls. The task covers all four scenarios (`schema_drift`, `retry_storm`, `mcp_poison`, `iam_blast_radius`). The search ran 3 rounds after the baseline, evaluated 4 nodes and stopped with `patience_exhausted`. Each round applied one mutation to the Round 0 baseline.
+
+| Round | Mutation | Pass rate | Verifier assertions per scenario | Cost (USD) | J(W) | Pareto |
+|---|---|---|---|---|---|---|
+| 0 | Baseline: single monolithic Titan `ToolSpecialist`, unverified | 0% | none run (no verifier) | $0.003878 | −0.366 | Optimal (cheapest) |
+| **1** | **`add_cyclic_verifier`**: `ToolSpecialist → DeterministicVerifier`, retry on fail | **50%** | **`schema_drift` 5/5 ✓, `retry_storm` 5/5 ✓**, `mcp_poison` 4/5, `iam_blast_radius` 3/5 | $0.005666 | **0.100** | **Optimal, winner** |
+| 2 | `add_review_revise`: LLM `ReviewRevise` after the patcher | 0% | none run (no verifier) | $0.005174 | −0.400 | Dominated |
+| 3 | `enable_stall_reset`: dual ledger, MAST interceptor, `PlanLedger` entry | 0% | none run (no verifier) | $0.005417 | −0.400 | Dominated |
+
+**Finding.** Of three single mutations applied to the same baseline, only the one that added a deterministic verifier produced any verified pass. An LLM reviewer (Round 2) and a planning ledger (Round 3) added cost without passing a single scenario, because nothing in those topologies could attest `COMPLETED`. Deterministic verification was the load-bearing structural change. The result is also honest about its limits: the winner's MAST violation rate is still 1.0 (every run raised `FM-2.6`), and it fails the `mcp_poison` and `iam_blast_radius` scenarios. The winning workflow is `wf-5a927fc38fae05ef`.
+
+---
+
+## Two-Act Control Tower
+
+The frontend ([`frontend/`](./frontend)) is a React 19 + Vite + TypeScript control plane with two lazy-loaded workspaces. It talks to the backend over typed REST calls and a Server-Sent Events stream.
+
+| Act 1 · Compiler & Pareto Lab | Act 2 · Governed Runtime & Chaos Plane |
+|---|---|
+| Start a live compile or load the pre-warmed Gemini session | **Chaos switchboard**: webhook drift, MCP rug-pull, MCP poisoning, 429 retry storm, IAM regression, plus one-click presets |
+| **MCTS evolution** tree and **mutation timeline**, streamed over SSE | **Target microservice** view of the sandboxed service under test |
+| **Pareto front** chart: pass rate versus USD cost, dominated versus optimal candidates | **Governed run** launcher and live workflow DAG |
+| **Candidate inspector**: J(W), pass rate, MAST rate, cost per run, Titan/Mimas tiers | **MCP firewall & MAST interceptor** feed of blocks, approvals and MAST flags |
+| **Compiled code & A2A card**: exported Python/FastAPI source and `AgentCard` | **Dual ledger** inspector (`verified_facts`, `plan_steps`, `stall_count`, `replan_count`) |
+| Deploy the winner as the live A2A agent | **Human approval** panel for `IRREVERSIBLE_WRITE` tool calls |
+| | **Evidence tape** with `prev_hash` / `entry_hash` links and backend chain verification |
+
+The shell adds backend health, the **Config** popover for in-memory BYOK and cache bypass, and an **A2A Agent Card** drawer that fetches `agent.json` and sends JSON-RPC `tasks/send` requests.
+
+**API surface.** [`backend/openapi.json`](./backend/openapi.json) defines 15 paths:
+
+| Area | Endpoints |
+|---|---|
+| Health & scenarios | `GET /api/health` · `GET /api/scenarios` |
+| Compiler | `POST /api/compile/start` · `GET /api/compile/prewarmed` · `GET /api/compile/{session_id}` · `GET /api/compile/{session_id}/export` · `POST /api/compile/{session_id}/deploy` |
+| Runtime | `POST /api/runs/execute` · `GET /api/runs/{run_id}` · `POST /api/runs/{run_id}/approve` · `GET /api/runs/{run_id}/evidence` |
+| Sandbox & events | `POST /api/sandbox/chaos` · `GET /api/events/{session_id}` (SSE) |
+| A2A | `GET /.well-known/agent.json` · `POST /a2a/tasks/send` |
 
 ---
 
@@ -143,7 +215,7 @@ All ten papers are cited in [docs/00-PROJECT-CONTEXT.md](./docs/00-PROJECT-CONTE
 
 ---
 
-## Known Security Trade-offs & Production Hardening
+## Security Architecture & Honest Trade-Offs
 
 BeGraphino is a hackathon demo control plane. This section lists what the current implementation guarantees and what it does not.
 
@@ -173,12 +245,12 @@ The verifier never passes candidate code to `exec`, `eval` or `compile`, and int
 - **Trust boundaries.** LLM output is untrusted. It can propose tool calls, artifacts and patches, but the firewall decides whether a tool runs, `MASTDetector` flags failure patterns, and only a sealed, passing `DeterministicVerifier` attestation (`assertions_total > 0`, no write after it) can complete a run.
 - **Fail-closed policy.** Unknown tools, changed descriptors, poisoned inputs or outputs, schema-invalid arguments and unapproved irreversible writes are blocked and recorded on the Evidence Tape.
 - **Evidence-chain integrity.** The hash chain shows that entries were edited, reordered or deleted from the middle. It cannot stop someone with write access to the SQLite file from rewriting the whole chain consistently. Tail truncation is detected only against an external anchor, which today is held in memory. Production systems should anchor head hashes externally, for example in a signed transparency log or WORM storage.
-- **No authentication.** The API has no authentication by design, so judges can use it from any browser. Anyone with the URL can start compiles that use the server's Gemini key and can deploy workflows. BYOK keys sent in `X-Gemini-Api-Key` are used for that request only and are never logged or persisted. CORS limits which browser origins can call the API but does not protect it from direct requests.
+- **No authentication.** The API has no authentication by design, so judges can use it from any browser, including incognito. Anyone with the URL can start compiles that use the server's Gemini key and can deploy workflows. BYOK keys sent in `X-Gemini-Api-Key` are used for that request only and are never logged or persisted. CORS limits which browser origins can call the API but does not protect it from direct requests.
 - **Sandboxed tools.** The six MCP tools act on an in-memory `SandboxService`, not on real infrastructure.
 
 ---
 
-## Quick Start
+## Local Quick Start & Testing
 
 **Backend** (Python 3.12, from the repository root):
 
@@ -189,7 +261,7 @@ cp backend/.env.example backend/.env    # add GEMINI_API_KEY for live calls
 uvicorn backend.main:app --reload --port 8000
 ```
 
-**Frontend:**
+**Frontend** (Vite):
 
 ```bash
 cd frontend
@@ -203,20 +275,24 @@ npm run dev                             # http://localhost:5173
 ```bash
 pytest backend/tests/ -q -W error       # offline; Gemini is mocked
 ruff check backend
+ruff format --check backend
 cd frontend && npm run build && npm run lint
 ```
 
-The opt-in live smoke test and pre-warm generator, `python -m backend.scripts.live_smoke_and_prewarm --prewarm`, makes real Gemini calls and writes `backend/fixtures/prewarmed_compile_run.json`.
+**Live smoke test and pre-warm generator** (opt-in; makes real Gemini calls and writes `backend/fixtures/prewarmed_compile_run.json`):
 
----
+```bash
+python -m backend.scripts.live_smoke_and_prewarm --prewarm
+```
 
-## Deployment
+<details>
+<summary><b>Deployment: Render, Docker, Vercel and environment variables</b></summary>
 
 ### Backend on Render ([`render.yaml`](./render.yaml))
 
 - Native Python 3.12 service: `pip install ./backend`, then `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`, with health check `GET /api/health`.
 - Set `GEMINI_API_KEY` in the Render dashboard (`sync: false`).
-- After the frontend is deployed, add its origin to `CORS_ORIGINS` as a comma-separated value, for example `https://<app>.vercel.app,http://localhost:5173`. Use `*` only for an intentionally public API; it disables credentialed CORS.
+- After the frontend is deployed, add its origin to `CORS_ORIGINS` as a comma-separated value, for example `https://be-graphino.vercel.app,http://localhost:5173`. Use `*` only for an intentionally public API; it disables credentialed CORS.
 - At startup the app loads `backend/fixtures/prewarmed_compile_run.json` into SQLite. It inserts the compile session and all MCTS nodes in one transaction and never overwrites an existing session. After that, `GET /api/compile/prewarmed`, `/export`, `/deploy` and `POST /api/runs/execute` with the winning `workflow_id` all work. The fixture must be committed for Render to see it.
 
 ### Container ([`backend/Dockerfile`](./backend/Dockerfile))
@@ -250,9 +326,9 @@ The image is based on `python:3.12-slim`, runs as a non-root user, and honours `
 
 The Titan cascade always ends with the two Flash-Lite models. USD costs are Standard Paid Tier shadow prices used on the Pareto cost axis. Free-tier calls are billed at $0, and quotas on a given key have not been verified until live calls are made.
 
----
+</details>
 
-## Repository Layout
+### Repository layout
 
 ```text
 backend/
@@ -267,6 +343,7 @@ backend/
   openapi.json  Exported API contract consumed by the frontend
 frontend/       React Control Tower (compiler Pareto lab, governed runtime and chaos plane)
 docs/           Project context, architecture, data/API contracts, execution plan
+  assets/       README SVG artwork (hero banner, closed-loop diagram)
 render.yaml     Render blueprint
 ```
 
@@ -296,7 +373,7 @@ BeGraphino uses the following open-source software and does not claim ownership 
 | [Lucide](https://lucide.dev/) (`lucide-react`) | 1.96.0 | ISC | Icons |
 | [TypeScript](https://www.typescriptlang.org/) / [ESLint](https://eslint.org/) | 6.0.3 / 10.17.0 | Apache-2.0 / MIT | Type checking, linting (dev) |
 
-Gemini models are accessed through the [Gemini Developer API](https://ai.google.dev/) under Google's terms. The research papers above are cited for design influence only; BeGraphino contains none of their code.
+Gemini models are accessed through the [Gemini Developer API](https://ai.google.dev/) under Google's terms. The research papers above are cited for design influence only; BeGraphino contains none of their code. The README artwork in `docs/assets/` is original; the emblem reproduces the BeGraphino mark from `frontend/src/assets/BeGraphinoLogo.tsx`.
 
 ---
 
