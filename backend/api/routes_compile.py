@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from typing import Annotated
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -22,6 +24,7 @@ from ..core.contracts import (
     TaskSpec,
 )
 from ..core.llm_client import BaseLLMClient
+from ..core.storage import Storage
 from ..workloads.mcp_tools import ALL_SANDBOX_TOOLS, build_sandbox_firewall
 from ..workloads.sandbox_service import SandboxService
 from .deps import (
@@ -33,11 +36,109 @@ from .deps import (
     sanitize_error,
 )
 
-__all__ = ["PREWARMED_FIXTURE", "CompileStartResponse", "router"]
+__all__ = [
+    "PREWARMED_FIXTURE",
+    "CompileStartResponse",
+    "PrewarmHydration",
+    "PrewarmHydrationError",
+    "hydrate_prewarmed_fixture",
+    "hydrate_prewarmed_session",
+    "load_prewarmed_fixture",
+    "router",
+]
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["compile"])
 PREWARMED_FIXTURE = "prewarmed_compile_run.json"
+
+
+# --------------------------------------------------------------------------- #
+# Prewarmed fixture hydration
+# --------------------------------------------------------------------------- #
+class PrewarmHydrationError(RuntimeError):
+    """The fixture is internally inconsistent or conflicts with persisted records."""
+
+
+@dataclass(frozen=True)
+class PrewarmHydration:
+    session_id: str
+    created: bool  # False: the session was already persisted and was left untouched
+    nodes_inserted: int
+
+
+def load_prewarmed_fixture(path: Path) -> CompileSessionResponse:
+    """Parse and schema-validate the fixture (raises ``OSError`` / ``ValidationError``)."""
+    return CompileSessionResponse.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def _check_fixture(fixture: CompileSessionResponse) -> None:
+    sid = fixture.session_id
+    ids = [n.node_id for n in fixture.nodes]
+    if not ids:
+        raise PrewarmHydrationError(f"fixture {sid!r} contains no MCTS nodes")
+    if len(set(ids)) != len(ids):
+        raise PrewarmHydrationError(f"fixture {sid!r} contains duplicate node ids")
+    foreign = sorted({n.session_id for n in fixture.nodes} - {sid})
+    if foreign:
+        raise PrewarmHydrationError(f"fixture {sid!r} contains nodes of sessions {foreign}")
+    best = next((n for n in fixture.nodes if n.node_id == fixture.best_node_id), None)
+    if fixture.best_node_id is not None and best is None:
+        raise PrewarmHydrationError(f"best_node_id {fixture.best_node_id!r} is not a fixture node")
+    if fixture.status == "COMPLETED" and best is None:
+        raise PrewarmHydrationError(f"COMPLETED fixture {sid!r} has no best_node_id")
+    if fixture.winning_workflow is not None and (
+        best is None or best.workflow_spec != fixture.winning_workflow
+    ):
+        raise PrewarmHydrationError("winning_workflow does not match the best node's workflow")
+
+
+async def hydrate_prewarmed_session(
+    storage: Storage, fixture: CompileSessionResponse
+) -> PrewarmHydration:
+    """Register the fixture's compile session and MCTS nodes in SQLite, atomically.
+
+    Policy: insert missing records only. An already persisted session with the fixture's
+    ``session_id`` is authoritative and never overwritten (a regenerated fixture carries a new
+    ``prewarm-*`` id). Node ids that already exist without their session are a conflict: nothing
+    is written. All writes share one ``BEGIN IMMEDIATE`` transaction, so a failure leaves no
+    partially registered session.
+    """
+    sid = fixture.session_id
+    async with storage.transaction():
+        if await storage.get_compile_session(sid) is not None:
+            return PrewarmHydration(session_id=sid, created=False, nodes_inserted=0)
+        _check_fixture(fixture)
+        for node in fixture.nodes:
+            if await storage.get_mcts_node(node.node_id) is not None:
+                raise PrewarmHydrationError(
+                    f"node {node.node_id!r} is already persisted without session {sid!r}"
+                )
+        pareto: dict[str, Any] = dict(fixture.pareto or {})
+        if fixture.pareto_node_ids:
+            pareto.setdefault("pareto_node_ids", list(fixture.pareto_node_ids))
+        if fixture.error:
+            pareto.setdefault("error", fixture.error)
+        await storage.create_compile_session(
+            sid,
+            task_spec=fixture.task_spec,
+            status=fixture.status,
+            best_node_id=fixture.best_node_id,
+            pareto=pareto or None,
+        )
+        for node in fixture.nodes:
+            await storage.save_mcts_node(node)
+    return PrewarmHydration(session_id=sid, created=True, nodes_inserted=len(fixture.nodes))
+
+
+async def hydrate_prewarmed_fixture(
+    storage: Storage, fixtures_dir: Path
+) -> PrewarmHydration | None:
+    """Hydrate ``fixtures_dir/prewarmed_compile_run.json`` if present (``None`` when absent)."""
+    path = fixtures_dir / PREWARMED_FIXTURE
+    if not path.is_file():
+        return None
+    return await hydrate_prewarmed_session(storage, load_prewarmed_fixture(path))
+
 
 GeminiKeyHeader = Annotated[
     str | None,
@@ -158,11 +259,22 @@ async def compile_prewarmed(
             status_code=404, detail="no prewarmed compile fixture has been generated"
         )
     try:
-        return CompileSessionResponse.model_validate_json(path.read_text(encoding="utf-8"))
+        fixture = load_prewarmed_fixture(path)
     except (OSError, ValidationError, ValueError):
         raise HTTPException(
             status_code=500, detail="prewarmed compile fixture failed schema validation"
         ) from None
+    # Fallback for a fixture added after startup or a failed startup hydration: export, deploy
+    # and runs/execute resolve sessions and workflows through SQLite, not through this file.
+    if await state.storage.get_compile_session(fixture.session_id) is None:
+        try:
+            await hydrate_prewarmed_session(state.storage, fixture)
+        except PrewarmHydrationError as exc:
+            logger.error("prewarmed fixture could not be registered: %s", sanitize_error(exc))
+            raise HTTPException(
+                status_code=500, detail="prewarmed compile fixture could not be registered"
+            ) from None
+    return fixture
 
 
 @router.get(

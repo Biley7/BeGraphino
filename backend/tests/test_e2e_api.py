@@ -12,6 +12,7 @@ import asyncio
 import json
 import random
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,14 @@ from typing import Any
 import httpx
 import pytest
 import pytest_asyncio
-from backend.api.deps import AppState, build_reference_workflow
+from backend.api.deps import AppState, CompileSessionResponse, build_reference_workflow
+from backend.api.routes_compile import (
+    PREWARMED_FIXTURE,
+    PrewarmHydration,
+    PrewarmHydrationError,
+    hydrate_prewarmed_fixture,
+    hydrate_prewarmed_session,
+)
 from backend.api.routes_events import event_stream
 from backend.compiler.mcts_optimizer import compute_pareto_frontier
 from backend.core.config import Settings
@@ -38,7 +46,7 @@ from backend.core.contracts import (
 )
 from backend.core.event_bus import EventBus
 from backend.export_openapi import OPENAPI_PATH, render_openapi
-from backend.main import create_app
+from backend.main import DEFAULT_FIXTURES_DIR, create_app
 from backend.runtime.mcp_firewall import PoisoningScanner
 from backend.workloads.mcp_tools import (
     ALL_SANDBOX_TOOLS,
@@ -740,6 +748,183 @@ async def test_compile_validation_and_failures(api: Api) -> None:
     assert body["status"] == "FAILED" and body["error"]
     assert any(e.type == "compile_failed" for e in api.state.bus.history(session_id))
     assert (await api.client.get(f"/api/compile/{session_id}/export")).status_code == 409
+
+
+REPO_PREWARMED_FIXTURE = DEFAULT_FIXTURES_DIR / PREWARMED_FIXTURE
+
+
+@asynccontextmanager
+async def _served(settings: Settings, fixtures_dir: Path) -> AsyncIterator[Api]:
+    """A full app lifespan (startup hydration included) over the given fixtures directory."""
+    mock = MockLLMClient(settings)
+    policy = AgentPolicy()
+    script_agents(mock, policy)
+    app = create_app(
+        settings=settings, llm=mock, fixtures_dir=fixtures_dir, rng_factory=GreedyRandom
+    )
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            yield Api(app, client, mock, policy)
+
+
+async def _row_counts(api: Api, session_id: str) -> tuple[int, int]:
+    sessions = [
+        s
+        for s in await api.state.storage.list_compile_sessions(limit=1000)
+        if s["session_id"] == session_id
+    ]
+    return len(sessions), len(await api.state.storage.list_mcts_nodes(session_id))
+
+
+@pytest.mark.skipif(
+    not REPO_PREWARMED_FIXTURE.is_file(), reason="backend/fixtures prewarm fixture not generated"
+)
+async def test_prewarmed_fixture_hydrates_for_export_deploy_and_run(
+    settings: Settings, tmp_path: Path
+) -> None:
+    fixtures_dir = tmp_path / "fixtures"
+    fixtures_dir.mkdir()
+    fixture_text = REPO_PREWARMED_FIXTURE.read_text(encoding="utf-8")
+    (fixtures_dir / PREWARMED_FIXTURE).write_text(fixture_text, encoding="utf-8")
+    fixture = CompileSessionResponse.model_validate_json(fixture_text)
+    sid, best_id = fixture.session_id, fixture.best_node_id
+    assert fixture.status == "COMPLETED" and best_id is not None
+    winner = next(n for n in fixture.nodes if n.node_id == best_id)
+    winning_wf = winner.workflow_spec.workflow_id
+
+    async with _served(settings, fixtures_dir) as api:
+        # Startup hydration persisted the session, every node and the winning workflow.
+        row = await api.state.storage.get_compile_session(sid)
+        assert row is not None and row["status"] == "COMPLETED" and row["best_node_id"] == best_id
+        stored = await api.state.storage.list_mcts_nodes(sid)
+        assert sorted(n.node_id for n in stored) == sorted(n.node_id for n in fixture.nodes)
+        assert {n.node_id: n for n in stored} == {n.node_id: n for n in fixture.nodes}
+        assert await _row_counts(api, sid) == (1, len(fixture.nodes))
+
+        prewarmed = await api.client.get("/api/compile/prewarmed")
+        assert prewarmed.status_code == 200
+        assert prewarmed.json() == fixture.model_dump(mode="json")
+        session = (await api.client.get(f"/api/compile/{sid}")).json()
+        assert session["best_node_id"] == best_id
+        assert session["pareto_node_ids"] == fixture.pareto_node_ids
+        assert WorkflowSpec.model_validate(session["winning_workflow"]) == winner.workflow_spec
+
+        exported = await api.client.get(f"/api/compile/{sid}/export")
+        assert exported.status_code == 200, exported.text
+        assert set(exported.json()) == set(ExportBundleResponse.model_fields)
+        bundle = ExportBundleResponse.model_validate(exported.json())
+        assert bundle.session_id == sid and bundle.node_id == best_id
+        ast.parse(bundle.python_source)
+
+        deployed = await api.client.post(f"/api/compile/{sid}/deploy")
+        assert deployed.status_code == 200, deployed.text
+        card = (await api.client.get("/.well-known/agent.json")).json()
+        assert card == deployed.json()
+        assert card["skills"][0]["id"] == f"workflow.{winning_wf}"
+        health = (await api.client.get("/api/health")).json()
+        assert health["deployed_workflow_id"] == winning_wf
+
+        # The governed runtime resolves the winning workflow by id (real storage lookup).
+        run = await api.client.post(
+            "/api/runs/execute", json={"scenario_id": "schema_drift", "workflow_id": winning_wf}
+        )
+        assert run.status_code == 200, run.text
+        assert run.json()["outcome"]["workflow_id"] == winning_wf
+
+        # Repeated hydration is a no-op: no duplicate or rewritten rows.
+        before = await api.state.storage.get_compile_session(sid)
+        again = await hydrate_prewarmed_fixture(api.state.storage, fixtures_dir)
+        assert again == PrewarmHydration(session_id=sid, created=False, nodes_inserted=0)
+        assert (await api.client.get("/api/compile/prewarmed")).status_code == 200
+        assert await _row_counts(api, sid) == (1, len(fixture.nodes))
+        assert await api.state.storage.get_compile_session(sid) == before
+
+    # A restart over the same database keeps the persisted session as-is.
+    async with _served(settings, fixtures_dir) as api:
+        assert await _row_counts(api, sid) == (1, len(fixture.nodes))
+        assert await api.state.storage.get_compile_session(sid) == before
+        assert (await api.client.get(f"/api/compile/{sid}/export")).status_code == 200
+
+
+async def test_prewarmed_hydration_failures_are_atomic_and_non_fatal(
+    settings: Settings, tmp_path: Path
+) -> None:
+    fixtures_dir = tmp_path / "fixtures"
+    fixtures_dir.mkdir()
+    path = fixtures_dir / PREWARMED_FIXTURE
+    path.write_text('{"session_id": 1}', encoding="utf-8")
+    async with _served(settings, fixtures_dir) as api:  # malformed fixture: startup continues
+        assert (await api.client.get("/api/health")).status_code == 200
+        assert (await api.client.get("/api/compile/prewarmed")).status_code == 500
+        assert await api.state.storage.list_compile_sessions() == []
+
+        spec = build_reference_workflow()
+        node = MCTSNodeRecord(
+            node_id="pw:r0", session_id="pw", round_idx=0, mutation_summary="baseline",
+            workflow_spec=spec, pass_rate=1.0, total_cost_usd=0.0, mast_violation_rate=0.0,
+            composite_score=1.0, is_pareto_optimal=True,
+        )  # fmt: skip
+        good = CompileSessionResponse(
+            session_id="pw", status="COMPLETED", best_node_id="pw:r0",
+            pareto_node_ids=["pw:r0"], nodes=[node], winning_workflow=spec,
+        )  # fmt: skip
+        # Inconsistent fixtures are rejected before anything is written.
+        foreign = good.model_copy(update={"nodes": [node.model_copy(update={"session_id": "x"})]})
+        no_best = good.model_copy(update={"best_node_id": "missing"})
+        for bad in (foreign, no_best):
+            with pytest.raises(PrewarmHydrationError):
+                await hydrate_prewarmed_session(api.state.storage, bad)
+        assert await api.state.storage.list_compile_sessions() == []
+
+        # A node id already persisted without its session: conflict, nothing is overwritten.
+        other = node.model_copy(update={"session_id": "other-session"})
+        await api.state.storage.save_mcts_node(other)
+        path.write_text(good.model_dump_json(), encoding="utf-8")
+        failed = await api.client.get("/api/compile/prewarmed")
+        assert failed.status_code == 500 and "registered" in failed.json()["detail"]
+        assert await api.state.storage.get_compile_session("pw") is None
+        assert await api.state.storage.get_mcts_node("pw:r0") == other
+
+        # Once the conflict is gone the endpoint fallback hydrates the fixture.
+        await api.state.storage.delete_mcts_node("pw:r0")
+        assert (await api.client.get("/api/compile/prewarmed")).status_code == 200
+        assert await _row_counts(api, "pw") == (1, 1)
+        assert (await api.client.post("/api/compile/pw/deploy")).status_code == 200
+
+
+async def _preflight(api: Api, origin: str) -> httpx.Response:
+    return await api.client.options(
+        "/api/compile/start",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-gemini-api-key",
+        },
+    )
+
+
+async def test_cors_comma_separated_origins_and_byok_header(
+    settings: Settings, tmp_path: Path
+) -> None:
+    raw = " https://begraphino-demo.vercel.app , http://localhost:5173,, "
+    cfg = Settings(_env_file=None, sqlite_db_path=settings.sqlite_db_path, cors_origins=raw)  # type: ignore[call-arg]
+    assert cfg.cors_origins == ["https://begraphino-demo.vercel.app", "http://localhost:5173"]
+    async with _served(cfg, tmp_path / "none") as api:
+        for origin in cfg.cors_origins:
+            allowed = await _preflight(api, origin)
+            assert allowed.status_code == 200
+            assert allowed.headers["access-control-allow-origin"] == origin
+            assert "x-gemini-api-key" in allowed.headers["access-control-allow-headers"].lower()
+            assert "access-control-allow-credentials" not in allowed.headers
+        assert (await _preflight(api, "https://evil.example")).status_code == 400
+
+    wildcard = settings.model_copy(update={"cors_origins": ["*"]})
+    async with _served(wildcard, tmp_path / "none") as api:
+        allowed = await _preflight(api, "https://anywhere.example")
+        assert allowed.status_code == 200
+        assert allowed.headers["access-control-allow-origin"] == "*"
+        assert "access-control-allow-credentials" not in allowed.headers  # never with "*"
 
 
 # --------------------------------------------------------------------------- #

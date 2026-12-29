@@ -1,6 +1,7 @@
 # Render Blueprint for BeGraphino Backend
-# Note: The backend becomes runnable once Kiro implements backend/main.py and
-# the core/runtime/compiler/workloads/api modules (including GET /api/health).
+# Native Python runtime from the repository root (backend/Dockerfile is for container hosts).
+# The free plan has an ephemeral disk: SQLite starts empty on every deploy/restart and the
+# prewarmed compile session in backend/fixtures/ is re-hydrated at startup.
 
 services:
   - type: web
@@ -16,11 +17,11 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: TITAN_PRIMARY_MODEL
-        value: gemini-helium
-      - key: TITAN_FALLBACK_MODEL
-        value: gemini-4-hydrogen
-      - key: TITAN_TERTIARY_MODEL
         value: gemini-3.8-flash
+      - key: TITAN_FALLBACK_MODEL
+        value: gemini-helium
+      - key: TITAN_TERTIARY_MODEL
+        value: gemini-4-hydrogen
       - key: MIMAS_PRIMARY_MODEL
         value: gemini-3.1-flash-lite
       - key: MIMAS_FALLBACK_MODEL
@@ -31,5 +32,7 @@ services:
         value: "12"
       - key: SQLITE_DB_PATH
         value: ./begraphino.db
+      # Comma-separated. Add the Vercel frontend origin after it is deployed, e.g.
+      # https://<your-app>.vercel.app,http://localhost:5173
       - key: CORS_ORIGINS
         value: http://localhost:5173

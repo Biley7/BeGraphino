@@ -2,247 +2,304 @@
 
 **MAST-Guided Agentic Workflow Compiler & Governed Runtime**
 
-*Built for the Zyrelyx Global AI Hackathon*
+BeGraphino compiles natural-language incident-remediation requests into typed multi-agent workflows, searches for better workflow topologies with MAST-guided MCTS, and runs the winning workflow under deterministic governance: a fail-closed MCP tool firewall, a six-mode MAST failure detector, human approval for irreversible writes, an AST-interpreting verifier, and a SHA-256 hash-chained evidence tape. The deployed workflow is exposed as an A2A agent.
 
-> [!IMPORTANT]
-> **Project Status (Phase A Foundation & Contracts Frozen — Backend Implementation Pending):**
-> This repository contains the Phase A architectural documentation, frozen data/API contracts, package skeleton, backend configuration/deployment manifests, and the buildable enterprise Control Tower frontend shell. Core Python backend logic (`backend/core/`, `backend/runtime/`, `backend/compiler/`, `backend/workloads/`, `backend/api/`, `backend/main.py`, `backend/tests/`) is reserved for the 4-thread Kiro backend implementation phase.
+*Built for the Zyrelyx Global AI Hackathon.*
 
 ---
 
-## 1. Concise Project Thesis
+## Live Deployment & Demo Video
 
-Multi-agent LLM workflows fail frequently in production while automated workflow search optimizes blindly for scalar scores. **BeGraphino** closes the loop between **build-time topology compilation**, **governed runtime execution**, and **deterministic assertion verification**—using structured failure taxonomy telemetry (MAST), Pareto-aware heterogeneous model routing, cryptographic MCP tool firewalling, and hash-chained audit logs.
-
----
-
-## 2. Problem Statement and Motivation
-
-Empirical analysis in **MAST** *(Cemri et al., UC Berkeley, NeurIPS 2025)* reports **41%–86.7% failure rates** across multi-agent LLM systems, driven by:
-
-- **System design flaws:** `44.2%`
-- **Inter-agent misalignment:** `32.3%`
-- **Inadequate verification:** `23.5%`
-
-Meanwhile, automated workflow search methods such as **AFlow** *(Zhang et al., ICLR 2025)* optimize graphs from a scalar score alone without attributing *why* a graph failed. In production environments with schema/webhook drift, transient `429` throttling, poisoned or rug-pulled MCP tools, and irreversible write operations, unverified prose handoffs and `exec()`-style orchestration create unacceptable reliability and security risks.
-
-BeGraphino addresses both gaps by representing workflows as a validated **Typed Workflow IR** (`WorkflowSpec`), attributing failures deterministically at runtime (`<5ms`, `0` LLM calls), and feeding failure telemetry back into MCTS topology optimization.
-
----
-
-## 3. Four-Plane System Architecture
-
-```mermaid
-flowchart TB
-    P1["Plane 1: API, SSE & A2A Interoperability (backend/api/)<br/>REST (/api/health, scenarios, compile, run, approve, evidence, chaos, export)<br/>SSE Live Stream (/api/events/{session_id}) | A2A (/.well-known/agent.json, /a2a/tasks/send)"]
-    P2["Plane 2: Compiler Core (backend/compiler/)<br/>HALO 1-Pass Spec Parser | Typed Workflow IR (WorkflowSpec) & Python/A2A Transpiler<br/>AFlow MAST-Guided MCTS Optimizer | Puppeteer Heterogeneous Tier Router"]
-    P3["Plane 3: Governed Runtime (backend/runtime/)<br/>Dual-Ledger Orchestrator | Typed Pub-Sub Artifact Pool | Signed MCP Firewall<br/>6-Mode Deterministic MAST Interceptor (<5ms) | SHA-256 Hash-Chained Evidence Tape"]
-    P4["Plane 4: Executable Workload Sandbox (backend/workloads/)<br/>Sandboxed Payment/Order Microservice State + Chaos Switch<br/>4 Deterministic Scenarios + Safe Python Assertion Verifier"]
-
-    P1 --> P2
-    P2 -->|"invokes & collects (score, cost, MAST)"| P3
-    P3 -->|"executes scoped MCP tools"| P4
-```
-
----
-
-## 4. Build-Time Compiler, Governed Runtime, and Verification Sandbox
-
-### Build-Time Compiler (`backend/compiler/` — Planned)
-- **HALO 1-Pass Spec Parser:** Converts natural-language requests into a typed `TaskSpec`.
-- **Typed Workflow IR (`WorkflowSpec`):** Replaces raw `exec()` of LLM-generated code with validated nodes (`WorkflowNode`), conditional edges (`WorkflowEdge`), and governance policies (`WorkflowGovernanceConfig`).
-- **MAST-Guided MCTS Optimizer:** Runs AFlow Soft Mixed-Probability MCTS ($\lambda_{\text{exp}}=0.2$, $\alpha=0.4$) with MAST-to-Mutation graph refinements and Tree-Structured Experience replay.
-- **Puppeteer Heterogeneous Tier Optimizer:** Routes nodes across `titan`, `mimas`, and `deterministic` tiers optimizing $J(W) = \text{PassRate}(W) - \lambda_{\text{cost}} \cdot \min(1.0, \text{CostUSD}(W)/0.005) - \lambda_{\text{mast}} \cdot \text{MASTViolationRate}(W)$.
-- **Code Transpiler:** Exports verified `WorkflowSpec` graphs as readable Python + FastAPI/A2A source code and an A2A `AgentCard`.
-
-### Governed Execution Runtime (`backend/runtime/` — Planned)
-- **Dual-Ledger Orchestrator:** Tracks plan state (`TaskLedger`) and step progress (`ProgressLedger`) with automatic stall reset (`stall_count > 2`, `max_steps = 12`) and `GroundingHint` injection.
-- **Typed Pub-Sub Artifact Pool:** Enforces Pydantic v2 schema contracts between subscribed and published artifacts.
-- **Signed MCP Tool Registry & Firewall (`SignedMCPFirewall`):** Enforces SHA-256 manifest checks (`BLOCK_RUG_PULL`), injection/exfiltration screening (`BLOCK_POISONING`), namespace uniqueness (`BLOCK_SHADOWING`), and 3-tier reversibility gating (`READ_ONLY`, `REVERSIBLE_WRITE`, `IRREVERSIBLE_WRITE` -> `REQUIRE_APPROVAL` / `DENIED_BY_HUMAN`).
-- **6-Mode Deterministic MAST Interceptor:** Evaluates `FM-1.3`, `FM-1.5`, `FM-2.4`, `FM-2.6`, `FM-3.1`, and `FM-3.2` in `<5ms` with `0` LLM calls.
-- **SHA-256 Evidence Tape & SQLite WAL:** Cryptographically hash-chains every execution step, verdict, and MAST alert across 5 SQLite WAL tables, emitting typed SSE telemetry.
-
-### Executable Verification Sandbox (`backend/workloads/` — Planned)
-- **Payment/Order Microservice State + Chaos Switch:** Deterministic sandbox exercising four production failure modes graded strictly by Python assertions (`DeterministicVerifier`, never LLM-as-judge):
-  1. Schema / Webhook drift
-  2. HTTP 429 retry storm
-  3. Poisoned / rug-pulled MCP tool
-  4. Irreversible IAM configuration regression
-
----
-
-## 5. Research Foundation Mapping
-
-| # | Foundation | Citation | BeGraphino Mechanism |
-|---|---|---|---|
-| 1 | **MAST** | Cemri et al., UC Berkeley, *NeurIPS 2025* | 6 live deterministic detectors (`FM-1.3`, `FM-1.5`, `FM-2.4`, `FM-2.6`, `FM-3.1`, `FM-3.2`), MAST-guided MCTS feedback, cyclic verifier topology (+15.6%) |
-| 2 | **Magentic-One** | Fourney et al., Microsoft Research, *2024* | `TaskLedger` + `ProgressLedger` dual-ledger orchestration (-31% without), `stall_count > 2` reset, 3-tier action reversibility |
-| 3 | **AFlow** | Zhang et al., *ICLR 2025* | Soft Mixed-Probability MCTS, composable operators, Tree-Structured Experience, small-model Pareto dominance (4.55%–8.05% cost) |
-| 4 | **Puppeteer** | Dang et al., *NeurIPS 2025* | Heterogeneous `titan` vs. `mimas` routing, accuracy-cost reward ($r - \lambda C_t$), cyclic compaction |
-| 5 | **Agent Interoperability Protocols Survey** | Ehtesham et al., *2025* | Signed MCP (`BLOCK_RUG_PULL`, `BLOCK_POISONING`, `BLOCK_SHADOWING`) + A2A `AgentCard` (`/.well-known/agent.json`, `/a2a/tasks/send`) |
-| 6 | **MetaGPT** | Hong et al., *ICLR 2024* | Typed Pydantic artifacts, Shared Pub-Sub Pool, bounded 3-retry executable feedback |
-| 7 | **HALO** | Hou et al., *2025* | 1-pass structured spec parser (+5.3%), step-wise decomposition (+11.3%), Byzantine `>=66%` early-stop consensus |
-| 8 | **AutoGen** | Wu et al., Microsoft Research, *2023* | Isolated-memory `AdversarialSafeguard` (+8% to +35% F1), `GroundingHint` (+15%), deterministic validator |
-| 9 | **ChatDev** | Qian et al., *ACL 2024* | `DehallucinateClarifier` targeted lookup, short-term vs. verified long-term phase memory |
-| 10 | **LLM-based Multi-Agents Survey** | Guo et al., *2024* | 4-layer taxonomy (Interface, Profiling, Communication, Capability Acquisition) & cascading hallucination defense |
-
----
-
-## 6. Technology Stack
-
-- **Backend (Planned / Configured in `backend/pyproject.toml`):** Python `>=3.12`, FastAPI, Uvicorn (`uvicorn[standard]`), `sse-starlette`, Pydantic `>=2.9`, `pydantic-settings`, `aiosqlite` (SQLite WAL mode), `google-genai`, `httpx`, `pytest`, `pytest-asyncio`, `ruff`.
-- **Frontend (Scaffolded & Buildable in `frontend/`):** Vite, React, TypeScript, Tailwind CSS, `lucide-react`, `recharts`, `@xyflow/react`.
-- **Deployment Targets:** Render (Python Web Service via `render.yaml` / `backend/Dockerfile`) and Vercel (static SPA via `frontend/vercel.json`).
-
----
-
-## 7. Repository Structure
-
-```text
-BeGraphino/
-├── .kiro/
-│   └── steering/
-│       └── 00-begraphino-steering.md   # Kiro engineering constraints
-├── docs/
-│   ├── 00-PROJECT-CONTEXT.md           # Consolidated project context
-│   ├── 01-system-architecture.md       # 4-plane architecture, formulas & detector specs
-│   ├── 02-data-and-api-contracts.md    # Frozen Pydantic v2 models, SQLite DDL & API routes
-│   └── 03-kiro-execution-plan.md       # 4 isolated Kiro implementation threads
-├── backend/
-│   ├── api/                            # Empty __init__.py (Kiro-owned)
-│   ├── compiler/                       # Empty __init__.py (Kiro-owned)
-│   ├── core/                           # Empty __init__.py (Kiro-owned)
-│   ├── fixtures/                       # .gitkeep
-│   ├── runtime/                        # Empty __init__.py (Kiro-owned)
-│   ├── tests/                          # Empty __init__.py (Kiro-owned)
-│   ├── workloads/                      # Empty __init__.py (Kiro-owned)
-│   ├── .env.example                    # Model cascade & runtime env template
-│   ├── Dockerfile                      # Container spec (runnable post-Kiro)
-│   └── pyproject.toml                  # Python dependencies & pytest/ruff config
-├── frontend/
-│   ├── src/                            # Two-Act Control Tower UI shell
-│   ├── .env.example                    # VITE_API_BASE_URL template
-│   ├── package.json
-│   ├── tsconfig.json
-│   ├── vercel.json                     # SPA fallback rewrite config
-│   └── vite.config.ts
-├── .gitignore
-├── LICENSE                             # MIT License
-├── README.md
-└── render.yaml                         # Render Blueprint for backend
-```
-
----
-
-## 8. Local Development Quick Start
-
-### Frontend (Available Now)
-
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
-```
-
-To create a production bundle:
-
-```bash
-cd frontend
-npm run build
-```
-
-### Backend (Available After Kiro Implementation)
+| Resource | Link |
+|---|---|
+| Live Frontend (Control Tower) | `[Vercel Deployment URL]` |
+| Backend API | `[Render Deployment URL]` |
+| A2A Agent Card | `[Render URL]/.well-known/agent.json` |
+| Demo Video | `[YouTube Demo URL]` |
 
 > [!NOTE]
-> `backend/main.py` and the Python modules inside `backend/` are intentionally empty prior to Kiro execution. The commands below become executable once Kiro completes Threads 1–4.
+> The backend runs on Render's free plan, which stops idle services. The first request after a pause can take tens of seconds while the service restarts. The free plan's disk is ephemeral, so SQLite starts empty after each restart. The pre-warmed compile session is loaded back into SQLite at startup, so the pre-warmed demo works right after a cold start.
+
+---
+
+## Contents
+
+- [Architectural Thesis](#architectural-thesis)
+- [Architecture](#architecture)
+- [Verified Engineering Metrics](#verified-engineering-metrics)
+- [Research Traceability](#research-traceability)
+- [Known Security Trade-offs & Production Hardening](#known-security-trade-offs--production-hardening)
+- [Quick Start](#quick-start)
+- [Deployment](#deployment)
+- [Repository Layout](#repository-layout)
+- [Third-Party & Open-Source Attributions](#third-party--open-source-attributions)
+- [License](#license)
+
+---
+
+## Architectural Thesis
+
+LLMs are probabilistic. A model saying "the fix is done" is a claim, not evidence. BeGraphino keeps LLM reasoning inside a deterministic control loop that decides what counts as success:
+
+1. **Compile.** A one-pass HALO-style parser turns the request into a `TaskSpec`. A soft mixed-probability MCTS (AFlow) mutates a typed `WorkflowSpec` graph. MAST flags from earlier runs choose which of seven structural mutations to try next. Every candidate is scored on pass rate, USD shadow cost and MAST violation rate, and the compiler keeps a Pareto frontier.
+2. **Govern.** Each candidate runs in the `GovernedExecutor`. The executor keeps two ledgers, `TaskLedger` and `ProgressLedger` (Magentic-One), and passes typed Pydantic artifacts between nodes (MetaGPT). Every tool call goes through `SignedMCPFirewall`, which fails closed. `MASTDetector` checks every step with zero LLM calls. Any `IRREVERSIBLE_WRITE` waits for a human decision.
+3. **Verify.** Only `DeterministicVerifier` can set a run to `COMPLETED`. It runs scenario assertions against the candidate handler code using a restricted AST interpreter. Every step, policy verdict and MAST flag is appended to a SHA-256 hash-chained Evidence Tape.
+4. **Expose.** The winning workflow can be exported as Python/FastAPI source plus an A2A `AgentCard`, or deployed as the live agent behind `/.well-known/agent.json` and `/a2a/tasks/send`.
+
+The LLM proposes plans, tool calls and patches. Deterministic code decides whether a tool may run, whether a step is a failure, and whether the task is done.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph EXP["Exposure Plane · backend/api, frontend/"]
+        UI["Control Tower<br/>React + Vite"]
+        API["FastAPI REST<br/>/api/compile · /api/runs · /api/sandbox"]
+        SSE["SSE stream<br/>/api/events/{session_id}"]
+        A2A["A2A<br/>/.well-known/agent.json<br/>/a2a/tasks/send"]
+    end
+
+    subgraph CMP["Compiler Plane · backend/compiler"]
+        HALO["HALO one-pass parser<br/>parse_task_spec → TaskSpec"]
+        MCTS["MCTSOptimizer<br/>soft mixed-probability MCTS"]
+        MUT["7 MAST-guided mutations<br/>templates.py"]
+        PAR["Composite score J(W)<br/>+ Pareto frontier"]
+        TR["Transpiler<br/>Python/FastAPI + AgentCard"]
+    end
+
+    subgraph GOV["Governance Plane · backend/runtime"]
+        EXE["GovernedExecutor<br/>TaskLedger + ProgressLedger<br/>typed artifact pool"]
+        MAST["MASTDetector<br/>FM-1.3 1.5 2.4 2.6 3.1 3.2"]
+        FW["SignedMCPFirewall<br/>shadowing · rug-pull · poisoning"]
+        HUM["Human approval<br/>IRREVERSIBLE_WRITE"]
+    end
+
+    subgraph VER["Verification Plane · backend/runtime, backend/workloads"]
+        DV["DeterministicVerifier<br/>only path to COMPLETED"]
+        AST["RestrictedProgram<br/>AST allowlist + interpreter"]
+        SBX["SandboxService<br/>4 chaos scenarios · 6 MCP tools"]
+        TAPE["EvidenceTape<br/>SHA-256 hash chain"]
+    end
+
+    DB[("SQLite WAL<br/>5 tables")]
+
+    UI --> API
+    API --> HALO --> MCTS
+    MCTS --> MUT --> MCTS
+    MCTS -- "candidate × scenario" --> EXE
+    EXE --> MAST
+    MAST -- "flags guide mutations" --> MCTS
+    EXE --> FW --> SBX
+    FW -- "REQUIRE_APPROVAL" --> HUM --> FW
+    EXE --> DV --> AST --> SBX
+    DV -- "pass rate · cost · MAST rate" --> PAR
+    PAR --> TR --> API
+    PAR -- "deploy winner" --> A2A
+    A2A --> EXE
+    EXE --> TAPE --> DB
+    MCTS --> DB
+    EXE -. "typed events" .-> SSE --> UI
+```
+
+**Four deterministic scenarios** (`backend/workloads/scenarios.py`): payment webhook schema drift, HTTP 429 retry storm, poisoned or rug-pulled MCP tool, and IAM regression where the obvious fix is an irreversible `iam.reset_all_roles`. Each is graded by Python assertions, never by an LLM judge.
+
+**Model routing.** `backend/core/llm_client.py` is the only path to Gemini (`google-genai`). It applies per-model sliding-window RPM limits, exponential backoff with jitter, cascade fallback, a SQLite prompt-hash cache, strict JSON-schema output with one repair retry, and token-exact USD shadow costs. Titan nodes use the reasoning cascade and Mimas nodes use Flash-Lite models.
+
+---
+
+## Verified Engineering Metrics
+
+Each row below was checked against the code or re-run during the final pre-deployment pass.
+
+| Claim | Evidence |
+|---|---|
+| **447 offline tests pass on Python 3.12 with `-W error`** | `pytest backend/tests/ -q -W error` → `447 passed`, 0 skipped, 0 failed, on CPython 3.12.14. The tests never call Gemini: `MockLLMClient` and a fake HTTP transport stand in for it. |
+| **Six-mode MAST detector: ~0.005 ms mean, zero LLM calls** | The Thread 2 benchmark recorded `0.005 ms` mean / `0.007 ms` p99 / `0.19 ms` max over 5,000 evaluations ([docs/01](./docs/01-system-architecture.md)). Re-measured during this pass with the same method (5,000 `post_step` evaluations of `MASTDetector.evaluate`, `perf_counter` inside the call, 3 trials, Apple M5): `0.003 ms` mean / `0.004 ms` p99. The benchmark script is not committed. CI enforces a looser bound: mean < 5 ms over 500 evaluations (`test_runtime.py::test_deterministic_output_and_latency`). The detector imports no LLM client and does no I/O. |
+| **AST-interpreting verifier, no `exec` / `eval` / `compile`** | `backend/workloads/verifier.py` calls `ast.parse`, checks every node against an allowlist (no imports, dunders, reflection, lambdas, classes, `with`, recursion), then interprets the tree node by node. Execution is bounded by a step budget (50,000), a call-depth limit and size limits. A grep of `backend/` finds no calls to the `exec`, `eval` or `compile` builtins. This is an in-process interpreter, not an OS sandbox (see [trade-offs](#c-in-process-ast-interpreter-versus-os-level-isolation)). |
+| **SHA-256 hash-chained, append-only Evidence Tape** | `entry_hash = SHA256(prev_hash + "|" + canonical_json(entry))`, and each run's chain starts at `GENESIS`. Appends are serialized in a `BEGIN IMMEDIATE` transaction. `Storage` has no update or delete API for evidence. `verify_chain` recomputes every hash and link, and detects tail truncation when given an external anchor (`expected_head_hash`, `expected_count`). The API supplies that anchor from the in-memory run outcome. |
+| **Fail-closed MCP firewall** | Every tool call passes five gates in a fixed order: namespace (`BLOCK_SHADOWING`), descriptor SHA-256 pin (`BLOCK_RUG_PULL`), metadata/argument/schema screening (`BLOCK_POISONING`), reversibility (`REQUIRE_APPROVAL`), and output screening with redaction. Unregistered tools are blocked. Handler exceptions do not bypass the firewall. The runtime never reads `enable_mcp_firewall`, so setting it to `False` has no effect. |
+| **A2A agent over HTTP** | `GET /.well-known/agent.json` returns the `AgentCard` of the deployed workflow. `POST /a2a/tasks/send` accepts JSON-RPC 2.0 `tasks/send` and runs the deployed workflow on one scenario in an isolated sandbox clone. The response maps run status to `completed`, `input-required` or `failed`, and includes artifacts and an evidence-chain digest. Only synchronous `tasks/send` is implemented; there is no streaming, `tasks/get` or authentication. |
+
+---
+
+## Research Traceability
+
+All ten papers are cited in [docs/00-PROJECT-CONTEXT.md](./docs/00-PROJECT-CONTEXT.md). Titles and first authors were checked against arXiv.
+
+| # | Paper / Research Reference | Authors / Year | BeGraphino Design Influence | Implemented Component |
+|---|---|---|---|---|
+| 1 | [Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) (MAST) | Cemri et al., 2025 (NeurIPS 2025) | Failure taxonomy used both as runtime detectors and as the compiler's search signal | `runtime/mast_detector.py` (FM-1.3, 1.5, 2.4, 2.6, 3.1, 3.2); MAST-targeted mutations in `compiler/templates.py` |
+| 2 | [Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks](https://arxiv.org/abs/2411.04468) | Fourney et al., 2024 | Separate task and progress ledgers, stall-triggered replanning, action reversibility | `TaskLedger` / `ProgressLedger`, `stall_reset_threshold`, `ReversibilityTier` in `runtime/executor.py`, `core/contracts.py` |
+| 3 | [AFlow: Automating Agentic Workflow Generation](https://arxiv.org/abs/2410.10762) | Zhang et al., 2024 (ICLR 2025) | MCTS over code-represented workflows with soft mixed-probability selection and a tree of experience | `compiler/mcts_optimizer.py` (`compute_mixed_selection_probs`, persisted `mcts_nodes` tree) |
+| 4 | [Multi-Agent Collaboration via Evolving Orchestration](https://arxiv.org/abs/2505.19591) (Puppeteer) | Dang et al., 2025 (NeurIPS 2025) | Accuracy-versus-cost reward and routing between strong and cheap models | Composite objective `J(W)`, `titan` / `mimas` tiers, `downgrade_node_to_mimas` mutation |
+| 5 | [A Survey of Agent Interoperability Protocols: MCP, ACP, A2A, and ANP](https://arxiv.org/abs/2505.02279) | Ehtesham et al., 2025 | MCP threat model (rug-pull, tool poisoning, shadowing) and A2A Agent Card discovery | `runtime/mcp_firewall.py`; `api/routes_a2a.py` |
+| 6 | [MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework](https://arxiv.org/abs/2308.00352) | Hong et al., 2023 (ICLR 2024) | Structured artifacts on a shared publish-subscribe pool instead of free-form chat | `subscribed_artifacts` / `published_artifact` schemas in `runtime/artifacts.py`; bounded `max_retries` |
+| 7 | [HALO: Hierarchical Autonomous Logic-Oriented Orchestration for Multi-Agent LLM Systems](https://arxiv.org/abs/2505.13516) | Hou et al., 2025 | Structured one-pass task decomposition before orchestration | `compiler/spec_parser.py` (`parse_task_spec`); `EnsembleVote` consensus threshold (`byzantine_consensus_threshold = 0.66`) |
+| 8 | [AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation](https://arxiv.org/abs/2308.08155) | Wu et al., 2023 | Safeguard agent with isolated context; grounding feedback to unstick agents | `AdversarialSafeguard` operator; `GroundingHint` injection after MAST flags |
+| 9 | [ChatDev: Communicative Agents for Software Development](https://arxiv.org/abs/2307.07924) | Qian et al., 2023 (ACL 2024) | Targeted clarification to counter coding hallucinations; short-term vs. verified memory | `DehallucinateClarifier` operator (FM-2.4 missing fields); `TaskLedger.verified_facts` |
+| 10 | [Large Language Model based Multi-Agents: A Survey of Progress and Challenges](https://arxiv.org/abs/2402.01680) | Guo et al., 2024 | Layered agent taxonomy and the risk of cascading hallucinations between agents | System-wide schema validation at every inter-agent boundary (`WorkflowSpec`, typed artifacts) |
+
+---
+
+## Known Security Trade-offs & Production Hardening
+
+BeGraphino is a hackathon demo control plane. This section lists what the current implementation guarantees and what it does not.
+
+### A. SHA-256 digest versus asymmetric cryptographic signing
+
+`SignedMCPFirewall` does not verify cryptographic signatures, despite its name. At registration it records the SHA-256 digest of each tool descriptor as the trusted baseline. On every call it recomputes the digest of the live descriptor and blocks the call on a mismatch (`BLOCK_RUG_PULL`). Exported MCP manifests carry the digest and are marked `signed: false`.
+
+- **What this guarantees:** the firewall detects any descriptor change after registration, as long as the trusted baseline in process memory is not tampered with.
+- **What it does not guarantee:** a digest does not prove who published a tool. A malicious descriptor that is present at registration time is pinned and trusted.
+- **Production hardening:** publisher signatures (for example Ed25519) over canonical descriptors, a trusted key distribution channel, key rotation and revocation, and signed manifests verified before registration.
+
+### B. In-memory approval context
+
+The pending approval record (tool, argument hash, approval id) is persisted in `execution_runs.pending_approval_json`. Approvals are consumed atomically and checked against that record, so a decision cannot be replayed or applied to different arguments. The context needed to resume the run is held only in process memory: the run's isolated sandbox clone, firewall and BYOK-bound LLM client.
+
+- **Operational consequence:** if the process restarts while a run is `AWAITING_APPROVAL`, the run cannot continue. `POST /api/runs/{id}/approve` returns HTTP 409 and refuses to resume, so it fails closed, and the operator has to start a new run. On Render's free plan this happens after every idle stop.
+- **Production hardening:** durable, integrity-protected run checkpoints (sandbox state, ledgers, firewall baseline), authenticated reviewers, and approval expiry.
+
+### C. In-process AST interpreter versus OS-level isolation
+
+The verifier never passes candidate code to `exec`, `eval` or `compile`, and interprets only an allowlisted subset with step, depth and size budgets. It still runs inside the API process and shares its memory, CPU and privileges. A bug in the interpreter could be exploited, and the budgets limit CPU use without removing it.
+
+- **Production hardening:** run verification in a separate process or microVM (gVisor, Firecracker), with a read-only filesystem, no network, CPU/memory/time limits, and seccomp syscall filtering.
+
+### Additional disclosures
+
+- **Trust boundaries.** LLM output is untrusted. It can propose tool calls, artifacts and patches, but the firewall decides whether a tool runs, `MASTDetector` flags failure patterns, and only a sealed, passing `DeterministicVerifier` attestation (`assertions_total > 0`, no write after it) can complete a run.
+- **Fail-closed policy.** Unknown tools, changed descriptors, poisoned inputs or outputs, schema-invalid arguments and unapproved irreversible writes are blocked and recorded on the Evidence Tape.
+- **Evidence-chain integrity.** The hash chain shows that entries were edited, reordered or deleted from the middle. It cannot stop someone with write access to the SQLite file from rewriting the whole chain consistently. Tail truncation is detected only against an external anchor, which today is held in memory. Production systems should anchor head hashes externally, for example in a signed transparency log or WORM storage.
+- **No authentication.** The API has no authentication by design, so judges can use it from any browser. Anyone with the URL can start compiles that use the server's Gemini key and can deploy workflows. BYOK keys sent in `X-Gemini-Api-Key` are used for that request only and are never logged or persisted. CORS limits which browser origins can call the API but does not protect it from direct requests.
+- **Sandboxed tools.** The six MCP tools act on an in-memory `SandboxService`, not on real infrastructure.
+
+---
+
+## Quick Start
+
+**Backend** (Python 3.12, from the repository root):
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e "./backend[dev]"
-cp backend/.env.example backend/.env
-# Add your GEMINI_API_KEY in backend/.env for live calls
-uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+cp backend/.env.example backend/.env    # add GEMINI_API_KEY for live calls
+uvicorn backend.main:app --reload --port 8000
+```
+
+**Frontend:**
+
+```bash
+cd frontend
+cp .env.example .env                    # VITE_API_BASE_URL=http://localhost:8000
+npm ci
+npm run dev                             # http://localhost:5173
+```
+
+**Verification:**
+
+```bash
+pytest backend/tests/ -q -W error       # offline; Gemini is mocked
+ruff check backend
+cd frontend && npm run build && npm run lint
+```
+
+The opt-in live smoke test and pre-warm generator, `python -m backend.scripts.live_smoke_and_prewarm --prewarm`, makes real Gemini calls and writes `backend/fixtures/prewarmed_compile_run.json`.
+
+---
+
+## Deployment
+
+### Backend on Render ([`render.yaml`](./render.yaml))
+
+- Native Python 3.12 service: `pip install ./backend`, then `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`, with health check `GET /api/health`.
+- Set `GEMINI_API_KEY` in the Render dashboard (`sync: false`).
+- After the frontend is deployed, add its origin to `CORS_ORIGINS` as a comma-separated value, for example `https://<app>.vercel.app,http://localhost:5173`. Use `*` only for an intentionally public API; it disables credentialed CORS.
+- At startup the app loads `backend/fixtures/prewarmed_compile_run.json` into SQLite. It inserts the compile session and all MCTS nodes in one transaction and never overwrites an existing session. After that, `GET /api/compile/prewarmed`, `/export`, `/deploy` and `POST /api/runs/execute` with the winning `workflow_id` all work. The fixture must be committed for Render to see it.
+
+### Container ([`backend/Dockerfile`](./backend/Dockerfile))
+
+```bash
+docker build -t begraphino-backend ./backend
+docker run -p 8000:8000 -e GEMINI_API_KEY=... begraphino-backend
+```
+
+The image is based on `python:3.12-slim`, runs as a non-root user, and honours `$PORT` (default 8000). It includes `fixtures/`. [`backend/.dockerignore`](./backend/.dockerignore) keeps `.env`, SQLite files and caches out of the image.
+
+### Frontend on Vercel ([`frontend/vercel.json`](./frontend/vercel.json))
+
+- Root directory `frontend`, framework preset Vite, build command `npm run build`, output directory `dist`.
+- Set `VITE_API_BASE_URL` to the Render URL. Vite inlines it at build time. No secrets belong in frontend variables.
+- The single rewrite to `index.html` is an SPA fallback. Static assets are served first.
+
+### Environment variables (`backend/.env.example`)
+
+| Variable | Default | Render value | Purpose |
+|---|---|---|---|
+| `GEMINI_API_KEY` | — | set in dashboard | Server Gemini key |
+| `TITAN_PRIMARY_MODEL` | `gemini-helium` | `gemini-3.8-flash` | Titan cascade, step 1 |
+| `TITAN_FALLBACK_MODEL` | `gemini-4-hydrogen` | `gemini-helium` | Titan cascade, step 2 |
+| `TITAN_TERTIARY_MODEL` | `gemini-3.8-flash` | `gemini-4-hydrogen` | Titan cascade, step 3 |
+| `MIMAS_PRIMARY_MODEL` | `gemini-3.1-flash-lite` | same | Mimas cascade, step 1 |
+| `MIMAS_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | same | Mimas cascade, step 2 |
+| `TITAN_RPM` / `MIMAS_RPM` | `4` / `12` | same | Client-side RPM limits |
+| `SQLITE_DB_PATH` | `./begraphino.db` | same | SQLite WAL database |
+| `CORS_ORIGINS` | `http://localhost:5173` | add the Vercel origin | Comma-separated or JSON list |
+
+The Titan cascade always ends with the two Flash-Lite models. USD costs are Standard Paid Tier shadow prices used on the Pareto cost axis. Free-tier calls are billed at $0, and quotas on a given key have not been verified until live calls are made.
+
+---
+
+## Repository Layout
+
+```text
+backend/
+  api/          FastAPI routes: compile, runtime, SSE events, A2A; app state and DI
+  compiler/     HALO parser, MCTS optimizer, mutation catalog, transpiler
+  core/         Settings, contracts (Pydantic v2), SQLite storage, event bus, Gemini client
+  runtime/      Governed executor, operators, MAST detector, MCP firewall, evidence tape
+  workloads/    Sandbox service, 4 scenarios, 6 MCP tools, restricted AST verifier
+  fixtures/     Pre-warmed compile session (hydrated at startup)
+  scripts/      Opt-in live smoke test and pre-warm generator
+  tests/        Offline pytest suite
+  openapi.json  Exported API contract consumed by the frontend
+frontend/       React Control Tower (compiler Pareto lab, governed runtime and chaos plane)
+docs/           Project context, architecture, data/API contracts, execution plan
+render.yaml     Render blueprint
 ```
 
 ---
 
-## 9. Testing and Verification Instructions
+## Third-Party & Open-Source Attributions
 
-- **Frontend Build Verification (Executable Now):**
-  ```bash
-  cd frontend && npm run build && npm run lint
-  ```
-- **Backend Verification (Pending Kiro Implementation):**
-  Once Kiro implements `backend/tests/`, run unit tests using deterministic `MockLLMClient` fixtures (no live Gemini API calls unless `--run-live` is supplied):
-  ```bash
-  pytest backend/tests
-  ruff check backend
-  ```
+BeGraphino uses the following open-source software and does not claim ownership of any of it. Versions are those resolved in the verified environment (`frontend/package-lock.json`; Python packages installed from `backend/pyproject.toml`, which does not pin versions). Licenses come from the package metadata.
 
----
+| Component | Version | License | Use |
+|---|---|---|---|
+| [FastAPI](https://fastapi.tiangolo.com/) | 0.170.1 | MIT | REST API |
+| [Starlette](https://www.starlette.io/) | 1.11.2 | BSD-3-Clause | ASGI toolkit under FastAPI |
+| [Uvicorn](https://www.uvicorn.org/) | 0.58.0 | BSD-3-Clause | ASGI server |
+| [sse-starlette](https://github.com/sysid/sse-starlette) | 5.0.0 | BSD-3-Clause | Server-Sent Events |
+| [Pydantic](https://docs.pydantic.dev/) / pydantic-settings | 2.14.4 / 2.16.4 | MIT | Contracts, validation, settings |
+| [Google Gen AI SDK](https://github.com/googleapis/python-genai) (`google-genai`) | 3.12.0 | Apache-2.0 | Gemini API client |
+| [HTTPX](https://www.python-httpx.org/) | 0.29.0 | BSD-3-Clause | HTTP client, ASGI test transport |
+| [aiosqlite](https://github.com/omnilib/aiosqlite) | 0.22.1 | MIT | Async SQLite access |
+| [SQLite](https://sqlite.org/) | 3.53.1 (bundled with CPython) | Public domain | Persistence (WAL mode) |
+| [pytest](https://pytest.org/) / [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | 9.2.0 / 1.5.0 | MIT / Apache-2.0 | Test suite (dev) |
+| [Ruff](https://docs.astral.sh/ruff/) | 0.17.8 | MIT | Linting (dev) |
+| [React](https://react.dev/) / React DOM | 19.3.1 | MIT | UI |
+| [Vite](https://vite.dev/) | 8.4.6 | MIT | Frontend build |
+| [Tailwind CSS](https://tailwindcss.com/) | 4.3.5 | MIT | Styling |
+| [Recharts](https://recharts.org/) | 3.11.3 | MIT | Pareto chart |
+| [Lucide](https://lucide.dev/) (`lucide-react`) | 1.96.0 | ISC | Icons |
+| [TypeScript](https://www.typescriptlang.org/) / [ESLint](https://eslint.org/) | 6.0.3 / 10.17.0 | Apache-2.0 / MIT | Type checking, linting (dev) |
 
-## 10. Deployment Architecture and Render / Vercel Notes
-
-- **Backend on Render ([render.yaml](./render.yaml) & [backend/Dockerfile](./backend/Dockerfile)):**
-  - Uses Python runtime (`3.12`), installs `./backend`, configures `healthCheckPath: /api/health`, and launches `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`.
-  - Secret `GEMINI_API_KEY` has `sync: false` and must be entered in the Render dashboard.
-  - Container and Blueprint deployments become runnable after Kiro implements `backend/main.py` and `GET /api/health`.
-- **Frontend on Vercel ([frontend/vercel.json](./frontend/vercel.json)):**
-  - Set Root Directory to `frontend`, build command `npm run build`, output directory `dist`.
-  - Configure `VITE_API_BASE_URL` in Vercel environment variables to point to the deployed Render service URL, and add that Vercel origin to `CORS_ORIGINS` on Render.
-
----
-
-## 11. Environment Variable Configuration
-
-### Backend (`backend/.env.example`)
-
-| Variable | Default / Example | Purpose |
-|---|---|---|
-| `GEMINI_API_KEY` | `your_gemini_free_tier_key_here` | Google GenAI API key (never commit real keys) |
-| `TITAN_PRIMARY_MODEL` | `gemini-helium` | Primary Titan reasoning model |
-| `TITAN_FALLBACK_MODEL` | `gemini-4-hydrogen` | Secondary Titan fallback |
-| `TITAN_TERTIARY_MODEL` | `gemini-3.8-flash` | Tertiary Titan fallback |
-| `MIMAS_PRIMARY_MODEL` | `gemini-3.1-flash-lite` | Primary lightweight Mimas model |
-| `MIMAS_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | Secondary lightweight Mimas fallback |
-| `TITAN_RPM` | `4` | Local token-bucket RPM throttle for Titan models |
-| `MIMAS_RPM` | `12` | Local token-bucket RPM throttle for Mimas models |
-| `SQLITE_DB_PATH` | `./begraphino.db` | SQLite WAL database file path |
-| `CORS_ORIGINS` | `http://localhost:5173` | Allowed frontend origins |
-
-*Model verification note:* All five model IDs match `ai.google.dev` documentation as of December 2026 (`gemini-3.1-flash-lite` has a scheduled shutdown on May 7, 2027 with `gemini-3.5-flash-lite` as recommended successor; `gemini-3.8-flash` pricing transitions from promo `$0.75/$3.75` to standard `$1.50/$7.50` per 1M tokens on January 1, 2027). Free-tier billing (`$0`, prompts may be used for product improvement) is distinct from the Standard Paid Tier USD rates used for Pareto cost analysis. Live project quota availability on your specific `GEMINI_API_KEY` must be verified in Google AI Studio.
-
-### Frontend (`frontend/.env.example`)
-
-| Variable | Default / Example | Purpose |
-|---|---|---|
-| `VITE_API_BASE_URL` | `http://localhost:8000` | Backend API base URL consumed at build/runtime |
+Gemini models are accessed through the [Gemini Developer API](https://ai.google.dev/) under Google's terms. The research papers above are cited for design influence only; BeGraphino contains none of their code.
 
 ---
 
-## 12. Security and Governance Overview
+## License
 
-- **No `exec()` of LLM Code:** Workflows compile strictly into Pydantic `WorkflowSpec` graphs executed deterministically and exported as inspectable Python + FastAPI/A2A modules.
-- **Tool Firewalling:** `SignedMCPFirewall` validates SHA-256 manifest hashes (`BLOCK_RUG_PULL`), screens for tool poisoning and secret exfiltration (`BLOCK_POISONING`), blocks namespace collisions (`BLOCK_SHADOWING`), and gates `IRREVERSIBLE_WRITE` actions on human approval (`REQUIRE_APPROVAL` / `DENIED_BY_HUMAN`).
-- **Verifiable Completion:** Only `DeterministicVerifier` can transition a run to `COMPLETED`.
-- **Tamper-Evident Auditability:** Every action, policy decision, retry, and MAST flag appends to a SHA-256 hash-chained Evidence Tape persisted across SQLite WAL (`evidence_tape`).
-
----
-
-## 13. Third-Party and Open-Source Attribution
-
-- **Google GenAI SDK (`google-genai`)** and Gemini Developer API (`ai.google.dev`) — LLM inference client and model cascade.
-- **Backend Libraries:** FastAPI, Uvicorn, `sse-starlette`, Pydantic / `pydantic-settings`, `aiosqlite`, HTTPX, pytest, `pytest-asyncio`, Ruff.
-- **Frontend Libraries:** Vite, React, TypeScript, Tailwind CSS, Lucide React, Recharts, React Flow (`@xyflow/react`).
-- **Academic Foundations:** MAST (Cemri et al., NeurIPS 2025), Magentic-One (Fourney et al., 2024), AFlow (Zhang et al., ICLR 2025), Puppeteer (Dang et al., NeurIPS 2025), Agent Interoperability Protocols Survey (Ehtesham et al., 2025), MetaGPT (Hong et al., ICLR 2024), HALO (Hou et al., 2025), AutoGen (Wu et al., 2023), ChatDev (Qian et al., ACL 2024), and LLM-based Multi-Agents Survey (Guo et al., 2024).
-
----
-
-## 14. Project Status and Contribution Information
-
-- **Current Phase:** Phase A.2 complete (master context, architecture, frozen data/API contracts, 4-thread Kiro execution plan, backend skeleton/config, and buildable frontend Control Tower shell).
-- **Next Phase:** Execute Kiro Threads 1–4 per [docs/03-kiro-execution-plan.md](./docs/03-kiro-execution-plan.md), then wire the frontend Control Tower to `backend/openapi.json`.
-- **License:** [MIT License](./LICENSE) — Copyright (c) 2026 Binayak Roy.
+[MIT License](./LICENSE). Copyright (c) 2026 Binayak Roy.

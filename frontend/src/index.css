@@ -1,17 +1,77 @@
 @import "tailwindcss";
 
+/*
+ * BeGraphino design tokens. Colors are semantic: pass / warn / block carry run state only;
+ * titan / mimas distinguish model tiers; everything else is ink, slate and line.
+ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-subtle: #f0f2f5;
+  --color-sunken: #e9edf1;
+  --color-line: #dfe4ea;
+  --color-line-strong: #c3ccd6;
+  --color-ink: #0e1726;
+  --color-ink-2: #2c3a4d;
+  --color-muted: #5f6e82;
+  --color-faint: #8f9bab;
+
+  --color-pass: #047857;
+  --color-pass-bg: #ecf8f3;
+  --color-pass-line: #9fd8c0;
+  --color-warn: #a85a06;
+  --color-warn-bg: #fdf6e7;
+  --color-warn-line: #ebc98a;
+  --color-block: #b4123a;
+  --color-block-bg: #fcf0f2;
+  --color-block-line: #eeb0bf;
+  --color-info: #1f3f9a;
+  --color-info-bg: #eef2fb;
+  --color-info-line: #b6c4ea;
+
+  --color-titan: #1f3f9a;
+  --color-mimas: #4a6076;
+  --color-focus: #1f3f9a;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+
+  --text-2xs: 10.5px;
+  --text-2xs--line-height: 14px;
+  --text-xs: 11.5px;
+  --text-xs--line-height: 16px;
+  --text-sm: 12.5px;
+  --text-sm--line-height: 18px;
+  --text-base: 13.5px;
+  --text-base--line-height: 20px;
+
+  --animate-spin-slow: spin 0.9s linear infinite;
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
 }
 
 @layer base {
   html,
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
+    -webkit-font-smoothing: antialiased;
   }
 
   code,
@@ -19,12 +79,160 @@
   kbd,
   samp {
     font-family: var(--font-mono);
+    font-feature-settings: "zero" 0, "calt" 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  ::selection {
+    background: #cfdaf5;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
   }
 }
 
-.swiss-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 24px 24px;
+@layer components {
+  .label-caps {
+    font-size: var(--text-2xs);
+    line-height: var(--text-2xs--line-height);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  .field {
+    height: 2rem;
+    width: 100%;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface);
+    padding: 0 0.5rem;
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+  }
+  .field:disabled {
+    background: var(--color-subtle);
+    color: var(--color-muted);
+  }
+  .field:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -1px;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+  .data-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-subtle);
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.375rem 0.625rem;
+    text-align: left;
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  .data-table td {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.375rem 0.625rem;
+    vertical-align: top;
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .data-table tbody tr.is-interactive {
+    cursor: pointer;
+  }
+  .data-table tbody tr.is-interactive:hover td {
+    background: #f7f9fb;
+  }
+  .data-table tbody tr.is-selected td {
+    background: var(--color-info-bg);
+  }
+
+  /* Status glyphs: shape + color, so state never relies on color alone. */
+  .glyph {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    flex: none;
+  }
+  .glyph-pass {
+    border-radius: 9999px;
+    background: var(--color-pass);
+  }
+  .glyph-warn {
+    width: 8px;
+    background: var(--color-warn);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .glyph-block {
+    background: var(--color-block);
+  }
+  .glyph-info {
+    background: var(--color-info);
+    transform: rotate(45deg) scale(0.85);
+  }
+  .glyph-neutral {
+    border-radius: 9999px;
+    border: 1.5px solid var(--color-faint);
+  }
+
+  /* Python / JSON highlighting tokens */
+  .tok-kw {
+    color: #1f3f9a;
+    font-weight: 500;
+  }
+  .tok-str {
+    color: #0f6b4f;
+  }
+  .tok-com {
+    color: #8f9bab;
+    font-style: italic;
+  }
+  .tok-num {
+    color: #a85a06;
+  }
+  .tok-key {
+    color: #2c3a4d;
+    font-weight: 500;
+  }
+  .tok-def {
+    color: #b4123a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
