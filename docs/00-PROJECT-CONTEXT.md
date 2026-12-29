@@ -96,7 +96,7 @@ Meanwhile, automated workflow search methods such as **AFlow** *(Zhang et al., I
 flowchart TB
     P1["Plane 1: API, SSE & A2A Interoperability (backend/api/)<br/>REST (/api/health, /api/scenarios, /api/compile/*, /api/runs/*, /api/sandbox/chaos)<br/>SSE Live Stream (/api/events/{session_id}) | A2A (/.well-known/agent.json, /a2a/tasks/send)"]
     P2["Plane 2: Compiler Core (backend/compiler/)<br/>HALO 1-Pass Spec Parser | Typed Workflow IR (WorkflowSpec) & Python/A2A Transpiler<br/>AFlow MAST-Guided MCTS Optimizer | Puppeteer Heterogeneous Tier Optimizer"]
-    P3["Plane 3: Governed Runtime (backend/runtime/)<br/>Dual-Ledger Orchestrator | Typed Pub-Sub Artifact Pool | Signed MCP Firewall<br/>6-Mode Deterministic MAST Interceptor (<5ms) | SHA-256 Evidence Tape"]
+    P3["Plane 3: Governed Runtime (backend/runtime/)<br/>Dual-Ledger Executor | Typed Pub-Sub Artifact Pool (artifacts.py) | Fail-Closed Signed MCP Firewall<br/>6-Mode Deterministic MAST Interceptor (0.005 ms mean) | SHA-256 Evidence Tape"]
     P4["Plane 4: Executable Workload Sandbox (backend/workloads/)<br/>Sandboxed Payment/Order Microservice State + Chaos Switch<br/>4 Deterministic Scenarios + Safe Python Assertion Verifier"]
 
     P1 --> P2
@@ -108,7 +108,7 @@ flowchart TB
 
 1. **Plane 1 — API, SSE & A2A Interoperability (`backend/api/`):** Exposes health, scenario listing, compile/export, run/approve, evidence tape retrieval, chaos controls, live SSE streaming (`/api/events/{session_id}`), and A2A discovery/JSON-RPC 2.0 (`GET /.well-known/agent.json`, `POST /a2a/tasks/send`).
 2. **Plane 2 — Compiler Core (`backend/compiler/`):** Parses raw requests into `TaskSpec`, executes AFlow Soft Mixed-Probability MCTS with MAST-guided mutations and Puppeteer heterogeneous tier routing (`titan` / `mimas` / `deterministic`), and transpiles winning `WorkflowSpec` graphs into clean Python + FastAPI/A2A source.
-3. **Plane 3 — Governed Runtime (`backend/runtime/`):** Runs `WorkflowSpec` graphs over `TaskLedger` + `ProgressLedger` (`stall_reset_threshold = 2`), enforces typed Pydantic pub-sub handoffs, mediates every tool call through `SignedMCPFirewall`, checks 6 deterministic MAST invariants in `<5ms` with `0` LLM calls, and appends SHA-256 hash-chained `EvidenceEntry` records to SQLite WAL.
+3. **Plane 3 — Governed Runtime (`backend/runtime/`):** Runs `WorkflowSpec` graphs over `TaskLedger` + `ProgressLedger` (`stall_reset_threshold = 2`), enforces typed Pydantic pub-sub handoffs (`artifacts.py`), mediates every tool call through a fail-closed `SignedMCPFirewall` (`enable_mcp_firewall=False` is ignored; Round-0 baselines still fail `mcp_poison` cleanly as `BLOCKED` because they lack `on_block` edges and `AdversarialSafeguard`), checks 6 deterministic MAST invariants in `0.005 ms mean / 0.007 ms p99 / 0.19 ms max` across `5,000` evaluations with `0` LLM calls, and appends SHA-256 hash-chained `EvidenceEntry` records to SQLite WAL.
 4. **Plane 4 — Executable Workload Sandbox (`backend/workloads/`):** Simulates stateful Payment/Order microservice operations under toggleable chaos switches, evaluated exclusively by deterministic Python assertions (`DeterministicVerifier`).
 
 ---
@@ -146,9 +146,9 @@ Authoritative Google AI Studio (`ai.google.dev`) documentation check (performed 
 ### 7.2 Rate Limits & Resilience Controls
 
 - **Configured Local Rate Targets:** `TITAN_RPM=4`, `MIMAS_RPM=12` (safely below typical unbilled free-tier baselines of ~5 RPM for Titan models and ~15 RPM for `gemini-3.1-flash-lite`).
-- **Cascade Fallback Order:** `gemini-helium` -> `gemini-4-hydrogen` -> `gemini-3.8-flash` -> `gemini-3.1-flash-lite` -> `gemini-3.5-flash-lite`.
+- **Titan Cascade Fallback Order:** `gemini-helium` -> `gemini-4-hydrogen` -> `gemini-3.8-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite` (keeping `gemini-3.1-flash-lite` last as a defensive fallback; Mimas cascade: `gemini-3.1-flash-lite` -> `gemini-3.5-flash-lite`, never escalating to Titan).
 - **Mandatory `llm_client.py` Mechanisms:**
-  1. Per-model async token-bucket rate limiter.
+  1. Per-model async sliding-window RPM rate limiter (`RequestRateLimiter`).
   2. Exponential backoff with jitter on HTTP 429 / 503 + automatic model fallback chain.
   3. Exact input/output token accounting and commercial USD shadow-cost calculation for Pareto plots.
   4. Optional SQLite prompt-hash cache (`llm_cache` table, `cache_enabled=True` by default, `bypass_cache` per request).
@@ -171,8 +171,8 @@ BeGraphino/
 │   ├── 02-data-and-api-contracts.md    # Frozen Pydantic v2 models, SQLite DDL & REST/SSE/A2A routes
 │   └── 03-kiro-execution-plan.md       # 4 isolated Kiro threads (Core, Runtime, Compiler, API)
 ├── backend/                            # Kiro owns all Python logic; Phase A sets skeleton/config
-│   ├── core/                           # Empty __init__.py -> config, contracts, storage, event_bus, llm_client
-│   ├── runtime/                        # Empty __init__.py -> dual-ledger, pool, firewall, mast, tape
+│   ├── core/                           # Implemented (Thread 1): config.py, contracts.py, storage.py, event_bus.py, llm_client.py
+│   ├── runtime/                        # Implemented (Thread 2): artifacts.py, mcp_firewall.py, mast_detector.py, evidence_tape.py, operators.py, executor.py
 │   ├── compiler/                       # Empty __init__.py -> parser, ir, mcts, puppeteer, transpiler
 │   ├── workloads/                      # Empty __init__.py -> sandbox, chaos switches, 4 scenarios, verifier
 │   ├── api/                            # Empty __init__.py -> REST, SSE, A2A routers
@@ -232,10 +232,15 @@ BeGraphino/
 
 1. **No dynamic code execution:** Never `exec()` LLM-generated orchestration code; execute only validated `WorkflowSpec` IR graphs and transpile clean Python + FastAPI/A2A source on export.
 2. **Deterministic completion authority:** Only `DeterministicVerifier` may set `RunStatus.COMPLETED` (prevents MAST `FM-3.1` / `FM-3.2`).
-3. **Mandatory MCP firewalling:** Every tool call passes through `SignedMCPFirewall`; hash mismatches, poisoning, shadowing, and unapproved `IRREVERSIBLE_WRITE` calls MUST block and append to the SHA-256 Evidence Tape.
-4. **Centralized Gemini client:** Every LLM call passes through `backend/core/llm_client.py` with token-bucket limiting, backoff + cascade fallback, token/USD accounting, optional cache, and Pydantic JSON validation.
+3. **Mandatory fail-closed MCP firewalling:** Every tool call passes through `SignedMCPFirewall` (`enable_mcp_firewall=False` is ignored so the firewall cannot be silently bypassed; Round-0 baselines still fail `mcp_poison` cleanly as `BLOCKED` without `on_block` edges and `AdversarialSafeguard`); hash mismatches, poisoning, shadowing, and unapproved `IRREVERSIBLE_WRITE` calls MUST block and append to the SHA-256 Evidence Tape.
+4. **Centralized Gemini client:** Every LLM call passes through `backend/core/llm_client.py` with sliding-window RPM limiting, backoff + cascade fallback (`gemini-helium` -> `gemini-4-hydrogen` -> `gemini-3.8-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.1-flash-lite`), token/USD accounting, optional cache, and Pydantic JSON validation.
 5. **No silent errors:** Failures, retries, policy blocks, and MAST flags emit typed SSE events and persist to SQLite WAL.
 6. **Zero real API calls in default unit tests:** `pytest` must use `MockLLMClient` unless `--run-live` is explicitly specified.
+
+### Known Security Trade-offs & Production Hardening
+
+- **Approval binding without server-side HMAC secret:** `PendingApproval.approval_id` uses SHA-256 over `[run_id, node_id, tool_name, tool_hash, args_hash, nonce]` without a server-side HMAC secret (assumes SQLite DB host integrity); production hardening should sign `approval_id` with an external HMAC-SHA256 secret.
+- **Narrow crash window on approval resumption:** `resume_after_approval` atomically clears `pending_approval_json` and sets `status="RUNNING"` before tool execution to prevent double execution; a crash mid-step leaves the run `RUNNING` until reconciled.
 
 ### Submission Checklist
 
@@ -243,5 +248,6 @@ BeGraphino/
 - [x] Phase A: Root `.gitignore`, `LICENSE`, `README.md`, `render.yaml` (`healthCheckPath: /api/health`)
 - [x] Phase A: Backend empty package skeleton, `pyproject.toml`, `.env.example`, `Dockerfile`
 - [x] Phase A: Frontend Control Tower shell (`npm run build` and `npm run lint` verified)
-- [ ] Phase B (Kiro Threads 1–4): Implement `backend/core/`, `backend/runtime/`, `backend/compiler/`, `backend/workloads/`, `backend/api/`, `backend/main.py`, `backend/tests/`, and `backend/openapi.json`
+- [x] Phase B (Thread 1 & Thread 2): Implemented `backend/core/` and `backend/runtime/` (`337` tests passing)
+- [ ] Phase B (Kiro Threads 3–4): Implement `backend/compiler/`, `backend/workloads/`, `backend/api/`, `backend/main.py`, `backend/tests/`, and `backend/openapi.json`
 - [ ] Phase C: Connect frontend Control Tower to `backend/openapi.json`, verify live Gemini quotas, record 3-minute Two-Act demo, and submit before Dec 31, 2026 @ 8:45 PM IST

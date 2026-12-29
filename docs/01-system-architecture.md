@@ -33,10 +33,10 @@ Multi-agent LLM systems suffer 41%–86.7% failure rates primarily due to system
                                 │ invokes & collects (score, cost, MAST)
 ┌───────────────────────────────▼─────────────────────────────────────────┐
 │ PLANE 3: GOVERNED RUNTIME (`backend/runtime/`)                          │
-│  • Dual-Ledger Orchestrator (TaskLedger + ProgressLedger + StallReset)  │
-│  • Typed Pub-Sub Artifact Pool (strict Pydantic handoffs)               │
-│  • Signed MCP Tool Registry & Firewall (SHA-256, Poisoning, 3-Tier Rev) │
-│  • Live Deterministic MAST Detector (FM-1.3, 1.5, 2.4, 2.6, 3.1, 3.2)   │
+│  • Dual-Ledger Executor (TaskLedger + ProgressLedger + StallReset)      │
+│  • Typed Pub-Sub Artifact Pool (`artifacts.py` strict Pydantic schemas) │
+│  • Fail-Closed Signed MCP Firewall (SHA-256, Poisoning, 3-Tier Rev)     │
+│  • Live Deterministic MAST Detector (0.005 ms mean, 0 LLM calls)        │
 │  • SHA-256 Hash-Chained Verifiable Evidence Tape                        │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ executes scoped MCP tools
@@ -61,8 +61,8 @@ BeGraphino/
 │   ├── 02-data-and-api-contracts.md
 │   └── 03-kiro-execution-plan.md
 ├── backend/
-│   ├── core/          # config, contracts, storage (SQLite WAL), event_bus, llm_client
-│   ├── runtime/       # dual-ledger orchestrator, pub-sub pool, mcp_firewall, mast_detector, evidence_tape
+│   ├── core/          # config.py, contracts.py, storage.py, event_bus.py, llm_client.py
+│   ├── runtime/       # artifacts.py, mcp_firewall.py, mast_detector.py, evidence_tape.py, operators.py, executor.py
 │   ├── compiler/      # spec_parser, ir_validator, mcts, puppeteer_router, transpiler
 │   ├── workloads/     # payment_sandbox, chaos_switch, scenarios, deterministic_verifier
 │   ├── api/           # REST routers, SSE event stream, A2A server
@@ -125,7 +125,9 @@ J(W) = PassRate(W) - lambda_cost * min(1.0, CostUSD(W) / 0.005) - lambda_mast * 
 
 ## 5. Runtime Governance Mechanisms
 
-### 5.1 Six Deterministic MAST Detector Rules (`<5ms`, `0` LLM Calls)
+### 5.1 Six Deterministic MAST Detector Rules (`0.005 ms` Mean / `<5ms` Budget, `0` LLM Calls)
+
+Verified Thread 2 benchmark (`backend/runtime/mast_detector.py`): **`0.005 ms` mean / `0.007 ms` p99 / `0.19 ms` max** across **5,000 evaluations**, `0` LLM calls.
 
 | Code | Failure Mode | Deterministic Detection Condition |
 |---|---|---|
@@ -145,6 +147,12 @@ J(W) = PassRate(W) - lambda_cost * min(1.0, CostUSD(W) / 0.005) - lambda_mast * 
    - `READ_ONLY`: Permitted (`ALLOW`) once integrity/poisoning checks pass.
    - `REVERSIBLE_WRITE`: Permitted (`ALLOW`) with full audit entry in `evidence_tape`.
    - `IRREVERSIBLE_WRITE`: Emits `REQUIRE_APPROVAL` and pauses run in `RunStatus = "AWAITING_APPROVAL"` until `POST /api/runs/{run_id}/approve` resolves to `ALLOW` or `DENIED_BY_HUMAN`.
+5. **Fail-Closed Enforcement:** `SignedMCPFirewall` is intentionally **fail-closed** — `WorkflowGovernanceConfig.enable_mcp_firewall=False` is ignored at runtime so the firewall cannot be silently bypassed. Round-0 baseline workflows still fail `mcp_poison` cleanly as `BLOCKED` because they lack `on_block` recovery edges and `AdversarialSafeguard` (and blocked steps never follow `always` edges).
+
+### 5.3 Known Security Trade-offs & Production Hardening
+
+- **Approval binding without server-side HMAC secret:** `PendingApproval.approval_id` uses `SHA-256` over `[run_id, node_id, tool_name, tool_hash, args_hash, nonce]` without a server-side HMAC key, assuming SQLite DB host integrity. Production hardening should sign `approval_id` with an HMAC-SHA256 secret stored outside SQLite (e.g., KMS/env secret).
+- **Narrow crash window on approval resumption:** `GovernedExecutor.resume_after_approval` atomically clears `pending_approval_json` and transitions `status` to `RUNNING` before executing the irreversible tool handler (preventing duplicate/concurrent execution). If the process crashes after consuming the approval and before post-step persistence completes, the run remains in `status = "RUNNING"` requiring operator recovery/reconciliation.
 
 ---
 
@@ -172,4 +180,7 @@ BeGraphino separates reasoning-heavy nodes (**Titan** tier) from high-throughput
 | Mimas Primary | `MIMAS_PRIMARY_MODEL` | `gemini-3.1-flash-lite` | `MIMAS_RPM=12` | Primary lightweight subagent / extraction |
 | Mimas Fallback | `MIMAS_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | `MIMAS_RPM=12` | Lightweight fallback & long-term Flash-Lite target |
 
+- **Cascade Fallback Order (`backend/core/llm_client.py`):**
+  - **Titan Cascade:** `gemini-helium -> gemini-4-hydrogen -> gemini-3.8-flash -> gemini-3.5-flash-lite -> gemini-3.1-flash-lite` (keeping `gemini-3.1-flash-lite` last as a defensive fallback after its successor `gemini-3.5-flash-lite`).
+  - **Mimas Cascade:** `gemini-3.1-flash-lite -> gemini-3.5-flash-lite` (Mimas never escalates to Titan).
 - **Verification & Pricing Notes:** All five model IDs match `ai.google.dev` documentation (`gemini-3.1-flash-lite` scheduled shutdown May 7, 2027, migrating to `gemini-3.5-flash-lite`; `gemini-3.8-flash` promo `$0.75/$3.75` through Dec 31, 2026 -> standard `$1.50/$7.50` Jan 1, 2027). Free-tier requests (`$0` billing, prompts may train products) are separated from Standard Paid Tier USD shadow costs used for Pareto plots. Live per-project quotas on the target `GEMINI_API_KEY` remain unverified until tested in Google AI Studio or `--run-live`.
